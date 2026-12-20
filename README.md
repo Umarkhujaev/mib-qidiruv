@@ -3,9 +3,14 @@
 **Qidiruvdagi avtomobilni davlat raqami bo‘yicha, internetsiz aniqlaydigan mobil tizim.**
 «Jamoat xavfsizligi – 2026» xakatoni uchun loyiha.
 
-- Sayt: **https://mibqidiruv.markazcrm.uz**
-- Ilova demosi (brauzerda): **https://mibqidiruv.markazcrm.uz/ilova/**
-- Android ilova: [MIB_Qidiruv_2.1.1.apk](dist/MIB_Qidiruv_2.1.1.apk)
+## Hakatonda yaratilgan mahsulotlar
+
+| Mahsulot | Manzil | QR kod |
+|---|---|---|
+| Veb-sayt | https://mibqidiruv.markazcrm.uz | <img src="docs/qr/sayt.png" width="120" alt="Sayt QR"> |
+| Ilova prototipi (brauzerda) | https://mibqidiruv.markazcrm.uz/ilova/ | <img src="docs/qr/ilova.png" width="120" alt="Ilova QR"> |
+| Android ilova (APK, 14 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.1.1.apk<br>yoki [dist/MIB_Qidiruv_2.1.1.apk](dist/MIB_Qidiruv_2.1.1.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
+| Ochiq kod | https://github.com/Umarkhujaev/mib-qidiruv | <img src="docs/qr/github.png" width="120" alt="GitHub QR"> |
 
 <p>
 <img src="sayt/shots/skaner.jpg" width="200" alt="Skaner ekrani">
