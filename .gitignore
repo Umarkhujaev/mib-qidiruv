@@ -1,0 +1,6 @@
+android/obj/
+android/out/
+android/assets/
+*.jks
+*.keystore
+__pycache__/

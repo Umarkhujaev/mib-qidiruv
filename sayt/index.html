@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIB Qidiruv sayti</title>
+<meta name="claude:search" content="MIB Qidiruv mobil ilovasining tanishtiruv sayti: davlat raqamini telefon kamerasi bilan o‘qib, Excel qidiruv bazasi bilan internetsiz solishtiradigan ilova. Skroll bilan ochiladigan sahnalar, yopishqoq telefon hikoyasi, gorizontal ekranlar galereyasi, rollar jadvali, ovozli videolar, Excel demo, yo‘l xaritasi. To‘q va och bo‘limli premium mahsulot sahifasi, landing page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Saira+Condensed:wght@600;700&display=swap">
+<script>document.documentElement.classList.add('js')</script>
+<style>
+/* Reja: tungi grafit va och «beton» bo‘limlar navbatlashadi; ko‘k — brend, sariq — signal, qizil/yashil — faqat natija. Archivo keng (sarlavha) va oddiy (matn) kengligida. */
+:root{--night:#05070D;--graph:#0C1019;--graph2:#131926;--concrete:#EBEEF3;--paper:#F7F8FA;--ink:#0A0E17;--white:#F4F6FA;--mute:#8F99AD;--mute2:#56607A;--line:rgba(255,255,255,.09);--lineD:rgba(10,14,23,.1);
+--blue:#3D7BFF;--amber:#FFB547;--violet:#8B6CFF;--teal:#19C9B8;--red:#FF4D5E;--green:#1FD19A;--ease:cubic-bezier(.2,.8,.2,1);
+--sans:'Archivo','Segoe UI',Arial,sans-serif;--plate:'Saira Condensed','Arial Narrow',Arial,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--night);color:var(--white);font-family:var(--sans);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+h1,h2,h3,p{margin:0}
+h2{font-size:clamp(32px,4.4vw,62px);line-height:1.02;font-weight:800;font-stretch:118%;letter-spacing:-.025em;text-wrap:balance}
+.wrap{width:min(1200px,100% - 48px);margin:0 auto}
+.lead{font-size:clamp(17px,1.5vw,20px);color:var(--mute);max-width:36em;margin-top:18px}
+.light{background:var(--concrete);color:var(--ink)}.light .lead{color:var(--mute2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 26px;border-radius:999px;font-weight:700;font-size:16px;text-decoration:none;border:0;cursor:pointer;font-family:inherit;transition:transform .25s var(--ease),box-shadow .25s,background .25s}
+.btn:hover{transform:translateY(-2px)}
+.btn.main{background:var(--white);color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.btn.blue{background:var(--blue);color:#fff;box-shadow:0 12px 34px rgba(61,123,255,.45)}
+.btn.line{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+.btn svg{width:18px;height:18px}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.pl{display:inline-flex;align-items:stretch;background:#fff;color:#0B1230;border-radius:8px;border:2.5px solid #0B1230;box-shadow:0 0 0 2px #fff,0 10px 26px rgba(0,0,0,.35);font-family:var(--plate);font-weight:700;font-size:38px;line-height:1;overflow:hidden;white-space:nowrap}
+.pl span{padding:7px 11px 6px}.pl span:first-child{border-right:2.5px solid #0B1230}
+.pl em{font-style:normal;font-size:9px;font-weight:800;color:#1b4fb5;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:0 9px 0 2px;font-family:var(--sans)}
+.pl em::before{content:"";width:18px;height:12px;border-radius:1.5px;background:linear-gradient(180deg,#1eb0e6 0 31%,#e8343c 31% 34%,#fff 34% 66%,#e8343c 66% 69%,#1fa64a 69%)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* Paydo bo‘lish */
+.js [data-r]{opacity:0;transform:translateY(34px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.js [data-r].in{opacity:1;transform:none}
+.js [data-r="l"]{transform:translateX(-40px)}.js [data-r="s"]{transform:scale(.92)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js [data-r]{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9a14 14 0 0 1 18 0M6.5 12.5a9 9 0 0 1 11 0M10 16a4 4 0 0 1 4 0M3 3l18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.3 10.5V7.8a3.7 3.7 0 0 1 7.4 0v2.7" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11.2 11L19 3.2M16 6.2l2.6 2.6M14 8.2l2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM4 4l16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.8 19.5c1.2-3.2 3.4-4.8 6.2-4.8s5 1.6 6.2 4.8M15.5 5.3a3.4 3.4 0 0 1 0 6.4M17.5 14.9c1.7.6 3 1.9 3.7 4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8.5L19 7.5V21H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v5h5M9.3 11.5l4.4 6M13.7 11.5l-4.4 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-shot" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<style>
+.bar{position:fixed;top:0;left:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--blue),var(--amber));z-index:60}
+.top{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .4s,backdrop-filter .4s,box-shadow .4s}
+.top.solid{background:rgba(5,7,13,.78);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 1px 0 var(--line)}
+.top .wrap{display:flex;align-items:center;gap:28px;height:72px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-stretch:112%;font-size:18px;text-decoration:none;letter-spacing:-.01em}
+.brand i{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#3D7BFF,#14286e);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.top nav{margin-left:auto;display:flex;gap:26px}
+.top nav a{text-decoration:none;font-size:15px;font-weight:500;color:#c4cbd8;transition:color .2s}
+.top nav a:hover{color:#fff}
+.top .btn{min-height:42px;padding:0 18px;font-size:14.5px}
+@media (max-width:980px){.top nav{display:none}.top .btn{margin-left:auto}}
+</style>
+<div class="bar" id="bar"></div>
+<header class="top" id="top">
+<div class="wrap">
+<a class="brand" href="#hero"><i><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" fill="none" stroke="#9fd8ff" stroke-width="2" stroke-linecap="round"/><rect x="6.5" y="9.5" width="11" height="5" rx="1.2" fill="#fff"/></svg></i>MIB Qidiruv</a>
+<nav aria-label="Bo‘limlar"><a href="#qanday">Qanday ishlaydi</a><a href="#rollar">Rollar</a><a href="#ekranlar">Ekranlar</a><a href="#video">Video</a><a href="#demo">Demo</a><a href="#yol">Yo‘l xaritasi</a></nav>
+<a class="btn main" href="ilova/">Ilovani ochish</a>
+</div>
+</header>
+
+<style>
+.hero{position:relative;min-height:100vh;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;background:var(--night)}
+.scene{position:relative;flex:none;width:100%;aspect-ratio:3168/1344;margin-top:calc(-100vw / 2.357 * .36);z-index:0;will-change:transform}
+.scene>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,var(--night) 0%,rgba(5,7,13,.85) 18%,rgba(5,7,13,.25) 42%,rgba(5,7,13,0) 55%,rgba(5,7,13,0) 80%,var(--night) 100%)}
+.beam{position:absolute;top:34%;bottom:6%;left:0;width:14%;z-index:2;pointer-events:none;opacity:0;transform:translateX(-50%);background:linear-gradient(90deg,transparent,rgba(62,210,255,.05) 40%,rgba(62,210,255,.28) 49.6%,rgba(190,240,255,.95) 50%,rgba(62,210,255,.28) 50.4%,rgba(62,210,255,.05) 60%,transparent);mix-blend-mode:screen;filter:drop-shadow(0 0 12px rgba(62,210,255,.6))}
+.beam.on{opacity:1}
+.lk{position:absolute;z-index:3;border-radius:4px;opacity:0;transform:scale(2.2);transition:opacity .3s,transform .5s cubic-bezier(.34,1.56,.64,1)}
+.lk::before{content:"";position:absolute;inset:0;border:2px solid #3ED2FF;border-radius:5px;box-shadow:0 0 12px rgba(62,210,255,.8),inset 0 0 8px rgba(62,210,255,.35);-webkit-mask:linear-gradient(#000 0 0) top left/30% 45% no-repeat,linear-gradient(#000 0 0) top right/30% 45% no-repeat,linear-gradient(#000 0 0) bottom left/30% 45% no-repeat,linear-gradient(#000 0 0) bottom right/30% 45% no-repeat}
+.lk.on{opacity:1;transform:none}
+.lk .tg{position:absolute;left:50%;bottom:calc(100% + 34px);transform:translate(-50%,8px);display:flex;align-items:center;gap:7px;white-space:nowrap;padding:5px 6px 5px 10px;border-radius:999px;background:rgba(5,7,13,.78);backdrop-filter:blur(8px);box-shadow:0 0 0 1px rgba(62,210,255,.45);opacity:0;transition:opacity .3s,transform .4s var(--ease)}
+.lk .tg::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:28px;background:linear-gradient(rgba(62,210,255,.7),transparent)}
+.lk.on .tg{opacity:1;transform:translate(-50%,0)}
+.lk .tg b{font-family:var(--plate);font-weight:700;font-size:clamp(13px,1.05vw,17px);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.lk .tg i{font-style:normal;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:rgba(31,209,154,.18);color:#7ff0c9;opacity:0;transform:scale(.6);transition:opacity .25s,transform .35s cubic-bezier(.34,1.56,.64,1)}
+.lk.done .tg i{opacity:1;transform:none}
+.lk.r::before{border-color:#FF4D5E;box-shadow:0 0 16px rgba(255,77,94,.9),inset 0 0 10px rgba(255,77,94,.4)}
+.lk.r .tg{box-shadow:0 0 0 1px rgba(255,77,94,.7),0 0 30px rgba(255,77,94,.45)}
+.lk.r .tg::after{background:linear-gradient(rgba(255,77,94,.8),transparent)}
+.lk.r .tg i{background:#FF4D5E;color:#fff}
+.lk.r.done{animation:alarm 1s ease-in-out infinite}
+@keyframes alarm{50%{filter:drop-shadow(0 0 18px rgba(255,77,94,.9))}}
+.redglow{position:absolute;z-index:1;width:22%;aspect-ratio:1.6;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,60,80,.45),transparent);opacity:0;transition:opacity .6s;pointer-events:none;mix-blend-mode:screen}
+.redglow.on{opacity:1;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+.hero .copy{position:relative;z-index:4;padding-top:clamp(120px,16vh,180px);max-width:1100px;will-change:transform,opacity}
+.tag{display:inline-flex;align-items:center;gap:10px;padding:8px 14px 8px 10px;border-radius:999px;background:rgba(255,255,255,.08);backdrop-filter:blur(10px);font-size:14px;font-weight:600;color:#dfe5f0}
+.tag b{background:var(--amber);color:#2a1a00;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800}
+.hero h1{font-size:clamp(40px,5vw,80px);line-height:.95;font-weight:850;font-stretch:122%;letter-spacing:-.035em;margin-top:22px}
+.hero h1 .ln{display:block;overflow:hidden;padding-bottom:.06em}
+.hero h1 .ln span{display:block}
+.js .hero h1 .ln span{transform:translateY(110%);animation:up 1.1s var(--ease) forwards}
+.js .hero h1 .ln:nth-child(2) span{animation-delay:.12s}
+@keyframes up{to{transform:none}}
+.hero h1 em{font-style:normal;color:var(--amber)}
+.hero p{font-size:clamp(17px,1.4vw,20px);color:#c4cbd8;max-width:34em;margin-top:22px}
+.js .hero p,.js .hero .cta,.js .hero .tag{opacity:0;animation:fadeup 1s .5s var(--ease) forwards}
+.js .hero .cta{animation-delay:.65s}
+@keyframes fadeup{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+.hud{position:absolute;z-index:4;left:max(24px,calc((100% - 1200px)/2));bottom:28px;display:flex;align-items:center;gap:22px;padding:12px 18px;border-radius:18px;background:rgba(8,11,20,.66);backdrop-filter:blur(14px);box-shadow:0 0 0 1px var(--line);font-size:13px;color:#aeb7c8}
+.hud .live{display:flex;align-items:center;gap:8px;font-weight:700;color:#fff}
+.hud .live i{width:8px;height:8px;border-radius:50%;background:#FF4D5E;box-shadow:0 0 10px #FF4D5E;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.3}}
+.hud b{display:block;font-family:var(--plate);font-size:22px;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.hud .f b{color:#ff8d99}
+.hint{position:absolute;z-index:4;right:max(24px,calc((100% - 1200px)/2));bottom:36px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:#aab3c4}
+.hint i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3);animation:bob 2s ease-in-out infinite}
+.hint svg{width:16px;height:16px}
+@keyframes bob{50%{transform:translateY(6px)}}
+@media (max-width:760px){.hero{min-height:0}.hero .copy{padding-top:100px}.hero h1 .ln{display:inline}.scene{width:250vw;transform:translateX(-41%);margin-top:calc(-250vw / 2.357 * .3)}.hud{position:relative;left:auto;bottom:auto;margin:0 24px 40px;flex-wrap:wrap;gap:14px}.hint{display:none}.lk .tg b{font-size:12px}}
+</style>
+<section class="hero" id="hero">
+<div class="wrap"><div class="copy" id="herocopy">
+<span class="tag"><b>2026</b>«Jamoat xavfsizligi» xakatoni loyihasi</span>
+<h1><span class="ln"><span>Qidiruvdagi avtomobil</span></span><span class="ln"><span>ko‘zdan <em>qochmaydi</em></span></span></h1>
+<p>Telefon kamerasi davlat raqamini o‘qiydi va Excel qidiruv bazasi bilan internetsiz solishtiradi. Oltita mashina — olti soniya.</p>
+<div class="cta"><a class="btn main" href="ilova/">Ilovani ochish<svg aria-hidden="true"><use href="#i-arrow"/></svg></a><a class="btn line" href="#demo">Excel bilan sinash</a><a class="btn line" href="MIB_Qidiruv_2.1.1.apk" download>Android APK</a></div>
+</div></div>
+<div class="scene" id="scene"><img src="img/scene.jpg" alt="Tunda jarima maydonida bir qatorda turgan oltita avtomobil: Chevrolet Cobalt, Nexia 3, Spark, Damas, Malibu va Gentra; skaner ularning raqamlarini birma-bir o‘qiydi" width="3168" height="1344"><div class="beam" id="beam"></div><div class="redglow" id="redglow" style="left:73.4%;top:58%"></div><div class="lk" data-x="12.00" style="left:9.248%;top:62.738%;width:5.493%;height:4.583%"><span class="tg"><b data-p="50 K 381 AA">50 K 381 AA</b><i>topilmadi</i></span></div><div class="lk" data-x="28.98" style="left:26.230%;top:56.876%;width:5.493%;height:4.255%"><span class="tg"><b data-p="50 B 645 CA">50 B 645 CA</b><i>topilmadi</i></span></div><div class="lk" data-x="44.32" style="left:41.667%;top:57.471%;width:5.302%;height:4.255%"><span class="tg"><b data-p="01 M 902 HB">01 M 902 HB</b><i>topilmadi</i></span></div><div class="lk" data-x="57.61" style="left:54.908%;top:55.595%;width:5.398%;height:4.585%"><span class="tg"><b data-p="50 417 AAD">50 417 AAD</b><i>topilmadi</i></span></div><div class="lk r" data-x="73.42" style="left:70.675%;top:62.233%;width:5.493%;height:4.255%"><span class="tg"><b data-p="01 B 777 KA">01 B 777 KA</b><i>TOPILDI</i></span></div><div class="lk" data-x="89.14" style="left:86.396%;top:57.083%;width:5.491%;height:4.585%"><span class="tg"><b data-p="40 D 902 FA">40 D 902 FA</b><i>topilmadi</i></span></div></div>
+<div class="hud" aria-hidden="true"><span class="live"><i></i>Skaner ishlamoqda</span><span>Tekshirildi<b id="hN">0/6</b></span><span class="f">Topildi<b id="hF">0</b></span><span>Bitta raqam<b id="hT">0,0 s</b></span></div>
+<span class="hint"><i><svg aria-hidden="true"><use href="#i-down"/></svg></i>Pastga suring</span>
+</section>
+
+<style>
+.say{position:relative;height:260vh}
+.say .stick{position:sticky;top:0;height:100vh;display:flex;align-items:center}
+.say p{font-size:clamp(30px,4.3vw,64px);line-height:1.12;font-weight:750;font-stretch:112%;letter-spacing:-.025em;max-width:20em}
+.say .w{transition:color .25s,opacity .25s}
+.js .say .w{color:#2a3142}
+.js .say .w.on{color:var(--white)}
+.js .say .w.hot.on{color:var(--amber)}
+.say .meta{margin-top:40px;display:flex;gap:40px;flex-wrap:wrap;color:var(--mute);font-size:15px}
+.say .meta b{display:block;color:var(--white);font-size:28px;font-weight:800;font-stretch:115%}
+@media (max-width:760px){.say{height:auto;padding:80px 0}.say .stick{position:static;height:auto}.js .say .w{color:var(--white)}.js .say .w.hot{color:var(--amber)}}
+</style>
+<section class="say" id="say" data-s="say">
+<div class="stick"><div class="wrap">
+<p id="sayp">Jarima maydonida [500 ta] avtomobil turibdi. Ulardan qaysi biri [qidiruvda?] Bugun buni bilish uchun davlat ijrochisi har bir raqamni [qo‘lda yozadi] — bitta harf adashsa, qarzdorning mashinasi [ko‘zdan qochadi].</p>
+<div class="meta"><div><b>20–40 s</b>bitta raqamni qo‘lda tekshirish</div><div><b>≈1 s</b>ilova bilan</div><div><b>0 MB</b>internet sarfi</div></div>
+</div></div>
+</section>
+
+<style>
+.story{position:relative;background:linear-gradient(180deg,var(--night),var(--graph) 20%,var(--graph) 80%,var(--night))}
+.story .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:60px}
+.story .head{padding:120px 0 40px}
+.story .phonecol{position:relative}
+.story .sticky{position:sticky;top:0;height:100vh;display:grid;place-items:center}
+.dev{position:relative;width:min(340px,28vw);aspect-ratio:390/844;border-radius:52px;padding:11px;background:linear-gradient(150deg,#3b3f4a,#0d0f14 30%,#16181f 70%,#3a3e49);box-shadow:0 60px 120px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.14),0 0 160px rgba(61,123,255,.18)}
+.dev .scr{position:relative;width:100%;height:100%;border-radius:42px;overflow:hidden;background:#05070D}
+.dev .scr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.04);transition:opacity .7s var(--ease),transform .9s var(--ease)}
+.dev .scr img.on{opacity:1;transform:none}
+.dev::after{content:"";position:absolute;inset:-40px;z-index:-1;border-radius:80px;background:radial-gradient(closest-side,rgba(61,123,255,.35),transparent);transition:background .6s}
+.dev.r::after{background:radial-gradient(closest-side,rgba(255,77,94,.4),transparent)}
+.dev.g::after{background:radial-gradient(closest-side,rgba(31,209,154,.35),transparent)}
+.dots{position:absolute;right:-34px;top:50%;transform:translateY(-50%);display:grid;gap:10px}
+.dots i{width:6px;height:6px;border-radius:50%;background:#2c3446;transition:height .4s var(--ease),background .4s;}
+.dots i.on{height:26px;border-radius:6px;background:var(--amber)}
+.steps{padding-bottom:20vh}
+.step{min-height:78vh;display:flex;flex-direction:column;justify-content:center;opacity:.25;transition:opacity .5s}
+.step.on{opacity:1}
+.step .n{font-family:var(--plate);font-size:20px;font-weight:700;color:var(--amber);letter-spacing:.04em}
+.step h3{font-size:clamp(28px,3vw,42px);line-height:1.05;font-weight:800;font-stretch:115%;letter-spacing:-.02em;margin-top:12px}
+.step p{color:var(--mute);font-size:18px;margin-top:16px;max-width:28em}
+.step .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.step .chips span{font-size:13.5px;font-weight:600;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.06);color:#d3d9e4}
+@media (max-width:860px){.story .grid{grid-template-columns:minmax(0,1fr)}.story .phonecol{position:sticky;top:64px;z-index:2;height:auto}.story .sticky{height:auto;padding:20px 0;background:linear-gradient(180deg,var(--graph) 70%,transparent)}.dev{width:150px;border-radius:26px;padding:6px}.dev .scr{border-radius:21px}.dots{right:-22px}.step{min-height:60vh}}
+</style>
+<section class="story" id="qanday" data-s="story">
+<div class="wrap">
+<div class="head"><h2 data-r>Bir kun, besh qadam</h2><p class="lead" data-r>Davlat ijrochisi jarima maydoniga keldi. Ilova uning ishini mana bunday o‘zgartiradi.</p></div>
+<div class="grid">
+<div class="phonecol"><div class="sticky"><div class="dev" id="dev"><div class="scr">
+<img src="shots/kirish.jpg" alt="Kirish ekrani" class="on"><img src="shots/skaner.jpg" alt="Skaner ekrani"><img src="shots/topildi.jpg" alt="Topildi natijasi"><img src="shots/topilmadi.jpg" alt="Topilmadi va taklif"><img src="shots/jurnal.jpg" alt="Jurnal ekrani">
+</div><div class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div></div></div></div>
+<div class="steps" id="steps">
+<article class="step on" data-c=""><span class="n">01 — KIRISH</span><h3>Faqat o‘z login va paroli bilan</h3><p>Hisobni administrator ochadi. Begona odam ilovani ochsa ham, bazani ko‘ra olmaydi.</p><div class="chips"><span>Vaqtinchalik parol</span><span>Barmoq izi</span><span>5 xato — blok</span></div></article>
+<article class="step" data-c=""><span class="n">02 — SKANER</span><h3>Kamerani raqamga qaratadi</h3><p>Ilova raqamni ramka ichida taniydi. Qorong‘ida chiroq, tayyor surat bo‘lsa — galereya.</p><div class="chips"><span>Kamera</span><span>Galereya</span><span>Qo‘lda kiritish</span></div></article>
+<article class="step" data-c="r"><span class="n">03 — NATIJA</span><h3>Bir soniyada: topildi</h3><p>Qizil signal, ovoz va tebranish. Excel bazadagi barcha ustunlar — egasi, asos, ijro ishi, qarz summasi — bitta ekranda.</p><div class="chips"><span>Bir nechta ish</span><span>Qarz summasi</span><span>Mas’ul ijrochi</span></div></article>
+<article class="step" data-c="g"><span class="n">04 — TAKLIF</span><h3>Bitta belgi xato bo‘lsa ham</h3><p>«Topilmadi» chiqsa, ilova bazadagi bitta belgi farq qiladigan raqamlarni taklif qiladi. Qidiruvdagi mashina tasodifan o‘tib ketmaydi.</p><div class="chips"><span>50 A 128 BC → 50 A 123 BC</span></div></article>
+<article class="step" data-c=""><span class="n">05 — JURNAL</span><h3>Har tekshiruv yoziladi</h3><p>Vaqt, raqam, natija, manba va xodim. Bo‘lim boshlig‘i butun bo‘lim jurnalini ko‘radi.</p><div class="chips"><span>Oxirgi 500 ta</span><span>Filtrlar</span></div></article>
+</div>
+</div>
+</div>
+</section>
+
+<style>
+.nums{position:relative;isolation:isolate;padding:180px 0;overflow:hidden}
+.nums .bg{position:absolute;inset:-15% 0;z-index:-2;will-change:transform}
+.nums .bg img{width:100%;height:100%;object-fit:cover}
+.nums::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,var(--night) 0%,rgba(5,7,13,.55) 30%,rgba(5,7,13,.6) 70%,var(--night) 100%)}
+.nums .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-top:56px;border-radius:28px;overflow:hidden}
+.nums article{padding:34px 30px;background:rgba(10,14,24,.62);backdrop-filter:blur(14px)}
+.nums b{display:block;font-size:clamp(54px,6vw,92px);line-height:1;font-weight:850;font-stretch:122%;letter-spacing:-.04em;color:var(--amber)}
+.nums p{color:#c8cfdb;margin-top:14px;font-size:16px}
+.nums a{display:inline-block;margin-top:14px;font-size:14px;color:#9fbcff}
+@media (max-width:860px){.nums .row{grid-template-columns:minmax(0,1fr)}.nums{padding:110px 0}}
+</style>
+<section class="nums" id="raqamlar" data-s="nums">
+<div class="bg" id="numsbg"><img src="img/maydon.jpg" alt="" loading="lazy"></div>
+<div class="wrap">
+<h2 data-r>Muammo kichik emas</h2>
+<p class="lead" data-r style="color:#c8cfdb">Jarima maydonlarida yuzlab avtomobil turadi, ularni tekshiradigan xodimlar esa minglab.</p>
+<div class="row">
+<article data-r><b data-count="197">197</b><p>Jizzax reydlarida jarima maydonchasiga qo‘yilgan 293 avtotransportdan qidiruvda bo‘lganlari.</p><a href="https://zamon.uz/uz/2026/04/21/jizzaxda-jarimasi-bor-mashinalarga-qarshi-reyd-boshlandi">Zamon.uz, 21.04.2026</a></article>
+<article data-r><b data-count="3073">3 073</b><p>2021-yilda topilgan qidiruvdagi avtotransport vositalari, MIB rahbariyati ma’lumoti.</p><a href="https://zamon.uz/uz/2021/12/24/muammoli-qidiruvdagi-4555-shaxs-3073-ta-avtotransport-vositasi-topilgani-malum-boldi-jamiyat">Zamon.uz, 24.12.2021</a></article>
+<article data-r><b data-count="2757">2 757</b><p>MIB tuman va shahar bo‘limlaridagi davlat ijrochisi shtat birliklari.</p><a href="https://lex.uz/docs/-6723273">PF-1-son farmon, 03.01.2024</a></article>
+</div>
+</div>
+</section>
+
+<style>
+.roles{padding:140px 0 120px}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:56px;position:relative}
+.flow::before{content:"";position:absolute;left:24px;right:24px;top:27px;height:2px;background:var(--lineD)}
+.flow .fill{position:absolute;left:24px;top:27px;height:2px;width:calc(100% - 48px);background:var(--blue);transform-origin:0 50%;transform:scaleX(0);transition:transform 1.6s var(--ease)}
+.flow.in .fill{transform:none}
+.flow article{position:relative}
+.flow .k{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 0 0 1px var(--lineD),0 10px 24px rgba(10,14,23,.08);color:var(--blue)}
+.flow .k svg{width:24px;height:24px}
+.flow h3{font-size:19px;font-weight:750;font-stretch:108%;margin-top:22px;letter-spacing:-.01em}
+.flow p{color:var(--mute2);font-size:15.5px;margin-top:8px}
+.matrix{margin-top:64px;background:#fff;border-radius:28px;box-shadow:0 30px 70px rgba(10,14,23,.08),0 0 0 1px var(--lineD);overflow-x:auto}
+.matrix table{width:100%;border-collapse:collapse;min-width:720px}
+.matrix th,.matrix td{padding:16px 18px;border-bottom:1px solid var(--lineD);text-align:center}
+.matrix tbody tr:last-child>*{border-bottom:0}
+.matrix thead th{font-size:14px;font-weight:700;vertical-align:bottom;padding-top:24px}
+.matrix thead th i{display:block;width:34px;height:34px;border-radius:11px;margin:0 auto 10px}
+.matrix thead th:nth-child(2) i{background:linear-gradient(150deg,#ffc56b,#e48a12)}.matrix thead th:nth-child(3) i{background:linear-gradient(150deg,#9d80ff,#5634d1)}.matrix thead th:nth-child(4) i{background:linear-gradient(150deg,#4f8bff,#2448c9)}.matrix thead th:nth-child(5) i{background:linear-gradient(150deg,#2fe0cc,#0f8f86)}
+.matrix tbody th{text-align:left;font-weight:400}
+.matrix tbody th b{display:block;font-size:16px;font-weight:700}.matrix tbody th small{color:var(--mute2);font-size:13.5px}
+.matrix td.y span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;transform:scale(0);transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.matrix.in td.y span{transform:none}
+.matrix td.y svg{width:15px;height:15px}
+.matrix td.n{color:#c2c8d3;font-weight:700}
+.matrix .note{padding:16px 22px 22px;color:var(--mute2);font-size:14.5px;border-top:1px solid var(--lineD)}
+@media (max-width:860px){.flow{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:34px}.flow::before,.flow .fill{display:none}}
+</style>
+<section class="roles light" id="rollar">
+<div class="wrap">
+<h2 data-r>Kirish — faqat ruxsat berilgan xodimlarga</h2>
+<p class="lead" data-r>Ilovada ochiq ro‘yxatdan o‘tish yo‘q. Hisobni administrator ochadi va har bir xodimga rol beradi.</p>
+<div class="flow" data-r><span class="fill"></span>
+<article><span class="k"><svg aria-hidden="true"><use href="#i-users"/></svg></span><h3>Administrator hisob ochadi</h3><p>F.I.Sh., bo‘lim, login, rol va kirish muddati.</p></article>
+<article><span class="k"><svg aria-hidden="true"><use href="#i-key"/></svg></span><h3>Vaqtinchalik parol</h3><p>Xodimga shaxsan topshiriladi, hech qayerga yuborilmaydi.</p></article>
+<article><span class="k"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><h3>O‘z paroli</h3><p>Birinchi kirishda majburiy. Keyin barmoq izi bilan.</p></article>
+<article><span class="k"><svg aria-hidden="true"><use href="#i-eye"/></svg></span><h3>Xato urinish — blok</h3><p>5 marta noto‘g‘ri parol hisobni yopadi. Faqat administrator ochadi.</p></article>
+</div>
+<div class="matrix" data-r><table>
+<caption class="sr">Rollar va huquqlar jadvali</caption>
+<thead><tr><th scope="col" style="text-align:left">Huquq</th><th scope="col"><i></i>Administrator</th><th scope="col"><i></i>Bo‘lim boshlig‘i</th><th scope="col"><i></i>Davlat ijrochisi</th><th scope="col"><i></i>Tekshiruvchi</th></tr></thead>
+<tbody><tr><th scope="row"><b>Raqamni tekshirish</b><small>Kamera, galereya, qo‘lda</small></th><td class="y"><span style="transition-delay:0ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="y"><span style="transition-delay:35ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="y"><span style="transition-delay:70ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="y"><span style="transition-delay:105ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td></tr>
+<tr><th scope="row"><b>Yozuv tafsilotlari</b><small>Egasi, asos, ijro ishi, qarz summasi</small></th><td class="y"><span style="transition-delay:140ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="y"><span style="transition-delay:175ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="y"><span style="transition-delay:210ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="n" aria-label="yo‘q">—</td></tr>
+<tr><th scope="row"><b>O‘z jurnali</b><small>Faqat o‘z tekshiruvlari</small></th><td class="y"><span style="transition-delay:280ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="y"><span style="transition-delay:315ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="y"><span style="transition-delay:350ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="n" aria-label="yo‘q">—</td></tr>
+<tr><th scope="row"><b>Umumiy jurnal</b><small>Barcha xodimlarning tekshiruvlari</small></th><td class="y"><span style="transition-delay:420ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="y"><span style="transition-delay:455ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="n" aria-label="yo‘q">—</td><td class="n" aria-label="yo‘q">—</td></tr>
+<tr><th scope="row"><b>Excel bazani yuklash</b><small>Fayl va amal qilish muddati</small></th><td class="y"><span style="transition-delay:560ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="n" aria-label="yo‘q">—</td><td class="n" aria-label="yo‘q">—</td><td class="n" aria-label="yo‘q">—</td></tr>
+<tr><th scope="row"><b>Xodimlarni boshqarish</b><small>Hisob ochish, bloklash, parol tiklash</small></th><td class="y"><span style="transition-delay:700ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="n" aria-label="yo‘q">—</td><td class="n" aria-label="yo‘q">—</td><td class="n" aria-label="yo‘q">—</td></tr>
+<tr><th scope="row"><b>Rollarni sozlash</b><small>Rol berish va huquqlarni o‘zgartirish</small></th><td class="y"><span style="transition-delay:840ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="n" aria-label="yo‘q">—</td><td class="n" aria-label="yo‘q">—</td><td class="n" aria-label="yo‘q">—</td></tr>
+<tr><th scope="row"><b>Xavfsizlik sozlamalari</b><small>Urinishlar soni, avtomatik qulf</small></th><td class="y"><span style="transition-delay:980ms"><svg aria-label="bor"><use href="#i-check"/></svg></span></td><td class="n" aria-label="yo‘q">—</td><td class="n" aria-label="yo‘q">—</td><td class="n" aria-label="yo‘q">—</td></tr>
+</tbody></table>
+<p class="note">Administrator har bir rolning huquqlarini ilova ichida o‘zgartira oladi. Tekshiruvchi «Topildi» natijasini ko‘radi, lekin shaxsiy ma’lumotni ko‘rmaydi.</p></div>
+</div>
+</section>
+
+<style>
+.gal{position:relative;height:340vh;background:var(--night)}
+.gal .stick{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.gal .head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px}
+.gal .count{font-family:var(--plate);font-size:22px;font-weight:700;color:var(--mute)}
+.gal .count b{color:var(--white)}
+.track{display:flex;gap:34px;margin-top:48px;padding-left:max(24px,calc((100% - 1200px)/2));will-change:transform}
+.track figure{margin:0;flex:none;width:clamp(200px,17vw,260px)}
+.track .ph{aspect-ratio:390/844;border-radius:36px;padding:7px;background:linear-gradient(150deg,#3b3f4a,#0d0f14 30%,#16181f 70%,#3a3e49);box-shadow:0 30px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.12);transition:transform .5s var(--ease)}
+.track .ph img{width:100%;height:100%;object-fit:cover;border-radius:30px;display:block}
+.track figure:hover .ph{transform:translateY(-8px)}
+.track figcaption{margin-top:18px;font-weight:700;font-size:16px}
+.track figcaption span{display:block;color:var(--mute);font-weight:400;font-size:14.5px;margin-top:2px}
+@media (max-width:860px){.gal{height:auto;padding:100px 0}.gal .stick{position:static;height:auto;overflow:visible}.track{overflow-x:auto;scroll-snap-type:x mandatory;padding-right:24px;padding-bottom:10px;transform:none!important}.track figure{scroll-snap-align:start;width:200px}}
+</style>
+<section class="gal" id="ekranlar" data-s="gal">
+<div class="stick">
+<div class="wrap head"><div><h2 data-r>O‘nta ekran</h2><p class="lead" data-r>Barchasi ishlaydigan ilova demosidan olingan.</p></div><p class="count" aria-hidden="true"><b id="gcount">01</b> / 10</p></div>
+<div class="track" id="track"><figure><div class="ph"><img src="shots/kirish.jpg" alt="Ilova ekrani: Kirish" loading="lazy" width="780" height="1688"></div><figcaption>Kirish<span>Login va parol</span></figcaption></figure><figure><div class="ph"><img src="shots/skaner.jpg" alt="Ilova ekrani: Skaner" loading="lazy" width="780" height="1688"></div><figcaption>Skaner<span>Raqam ramkada aniqlanadi</span></figcaption></figure><figure><div class="ph"><img src="shots/topildi.jpg" alt="Ilova ekrani: Topildi" loading="lazy" width="780" height="1688"></div><figcaption>Topildi<span>Bazadagi barcha ustunlar</span></figcaption></figure><figure><div class="ph"><img src="shots/topilmadi.jpg" alt="Ilova ekrani: Topilmadi" loading="lazy" width="780" height="1688"></div><figcaption>Topilmadi<span>O‘xshash raqam taklifi</span></figcaption></figure><figure><div class="ph"><img src="shots/jurnal.jpg" alt="Ilova ekrani: Jurnal" loading="lazy" width="780" height="1688"></div><figcaption>Jurnal<span>Har tekshiruv yoziladi</span></figcaption></figure><figure><div class="ph"><img src="shots/boshqaruv.jpg" alt="Ilova ekrani: Boshqaruv" loading="lazy" width="780" height="1688"></div><figcaption>Boshqaruv<span>Baza, xodimlar, statistika</span></figcaption></figure><figure><div class="ph"><img src="shots/xodimlar.jpg" alt="Ilova ekrani: Xodimlar" loading="lazy" width="780" height="1688"></div><figcaption>Xodimlar<span>Hisob, rol, blok</span></figcaption></figure><figure><div class="ph"><img src="shots/rollar.jpg" alt="Ilova ekrani: Rollar" loading="lazy" width="780" height="1688"></div><figcaption>Rollar<span>8 ta huquq</span></figcaption></figure><figure><div class="ph"><img src="shots/baza.jpg" alt="Ilova ekrani: Excel yuklash" loading="lazy" width="780" height="1688"></div><figcaption>Excel yuklash<span>Raqam ustuni o‘zi topiladi</span></figcaption></figure><figure><div class="ph"><img src="shots/rus.jpg" alt="Ilova ekrani: Uch tilda" loading="lazy" width="780" height="1688"></div><figcaption>Uch tilda<span>O‘zbekcha, Ўзбекча, Русский</span></figcaption></figure></div>
+</div>
+</section>
+
+<style>
+.vids{padding:140px 0}
+.vgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;margin-top:56px}
+.vcard{border-radius:30px;overflow:hidden;background:var(--graph);box-shadow:0 0 0 1px var(--line);transition:transform .5s var(--ease)}
+.vcard:hover{transform:translateY(-6px)}
+.vcard .v{position:relative;aspect-ratio:720/1558;background:#000}
+.vcard video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vcard .t{padding:16px 18px 20px}
+.vcard h3{font-size:17px;font-weight:750;letter-spacing:-.01em}
+.vcard p{color:var(--mute);font-size:14px;margin-top:4px}
+.vcard .d{position:absolute;top:12px;left:12px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(5,7,13,.72);backdrop-filter:blur(8px);z-index:2}
+@media (max-width:1100px){.vgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="vids" id="video">
+<div class="wrap">
+<h2 data-r>Qanday ishlatiladi — videoda</h2>
+<p class="lead" data-r>Beshta qisqa video, tugma ovozlari bilan. Xuddi shular ilova ichidagi qo‘llanmada ham bor.</p>
+<div class="vgrid"><article class="vcard" data-r><div class="v"><span class="d">21 s · ovozli</span><video src="videos/skaner.mp4" poster="videos/skaner.jpg" controls playsinline preload="none" aria-label="Video: Kamera bilan tekshirish"></video></div><div class="t"><h3>Kamera bilan tekshirish</h3><p>Uch avtomobil: chiroq, ikki ish, galereya</p></div></article><article class="vcard" data-r><div class="v"><span class="d">17 s · ovozli</span><video src="videos/kirish.mp4" poster="videos/kirish.jpg" controls playsinline preload="none" aria-label="Video: Kirish va parol"></video></div><div class="t"><h3>Kirish va parol</h3><p>Xato parol, to‘g‘ri parol, barmoq izi</p></div></article><article class="vcard" data-r><div class="v"><span class="d">16 s · ovozli</span><video src="videos/qolda.mp4" poster="videos/qolda.jpg" controls playsinline preload="none" aria-label="Video: Qo‘lda kiritish"></video></div><div class="t"><h3>Qo‘lda kiritish</h3><p>Bitta belgi xato — ilova to‘g‘risini topadi</p></div></article><article class="vcard" data-r><div class="v"><span class="d">24 s · ovozli</span><video src="videos/xodimlar.mp4" poster="videos/xodimlar.jpg" controls playsinline preload="none" aria-label="Video: Xodim va rollar"></video></div><div class="t"><h3>Xodim va rollar</h3><p>Hisob ochish, rol berish, huquq</p></div></article><article class="vcard" data-r><div class="v"><span class="d">17 s · ovozli</span><video src="videos/baza.mp4" poster="videos/baza.jpg" controls playsinline preload="none" aria-label="Video: Excel baza"></video></div><div class="t"><h3>Excel baza</h3><p>Fayl, ustun, muddat, jurnal</p></div></article></div>
+</div>
+</section>
+
+<style>
+.demo{padding:140px 0}
+.xdemo{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px;margin-top:56px;align-items:start}
+.xbox{background:#fff;border-radius:28px;padding:28px;box-shadow:0 30px 70px rgba(10,14,23,.08),0 0 0 1px var(--lineD)}
+.xfile{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:var(--concrete)}
+.xfile .xi{flex:none;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(150deg,#21a366,#107c41);color:#fff}
+.xfile .xi svg{width:24px;height:24px}
+.xfile b{display:block;font-size:16px}.xfile small{color:var(--mute2);font-size:13.5px}
+.xfile label{margin-left:auto;flex:none;cursor:pointer;font-size:14px;font-weight:700;padding:10px 15px;border-radius:999px;background:var(--ink);color:#fff;position:relative}
+.xfile input{position:absolute;width:1px;height:1px;opacity:0}
+.pform{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.pform input{flex:1 1 220px;min-width:0;font-family:var(--plate);font-weight:700;font-size:34px;letter-spacing:.04em;text-transform:uppercase;padding:10px 18px;border-radius:16px;border:2.5px solid var(--ink);background:#fff;color:#0B1230}
+.pform input:focus{outline:none;box-shadow:0 0 0 4px rgba(61,123,255,.25)}
+.pform .btn{min-height:62px}
+.ex{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.ex button{font-family:var(--plate);font-weight:700;font-size:19px;padding:6px 13px;border-radius:10px;border:1.5px solid var(--lineD);background:var(--paper);color:var(--ink);cursor:pointer;transition:border-color .2s,transform .2s}
+.ex button:hover{border-color:var(--ink);transform:translateY(-2px)}
+.xnote{color:var(--mute2);font-size:14px;margin-top:20px}
+.xres{background:#fff;border-radius:28px;padding:28px;min-height:440px;box-shadow:0 30px 70px rgba(10,14,23,.08),0 0 0 1px var(--lineD);display:flex;flex-direction:column;gap:16px;position:relative;overflow:hidden}
+.xres .st{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:850;font-stretch:118%;letter-spacing:-.02em}
+.xres .st i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-style:normal;color:#fff;font-size:22px}
+.xres.r{box-shadow:0 30px 70px rgba(255,77,94,.18),0 0 0 2px var(--red)}.xres.r .st{color:#d8203f}.xres.r .st i{background:var(--red)}
+.xres.g{box-shadow:0 30px 70px rgba(31,209,154,.16),0 0 0 2px var(--green)}.xres.g .st{color:#0a8f68}.xres.g .st i{background:var(--green)}
+.xres .anim{animation:pop .6s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}}
+.xres .tp{display:flex;gap:18px;align-items:flex-start}
+.xres .car{flex:none;width:110px;aspect-ratio:9/14;border-radius:16px;overflow:hidden;margin-left:auto;box-shadow:0 10px 26px rgba(10,14,23,.2)}
+.xres .car img{width:100%;height:100%;object-fit:cover;object-position:50% 62%}
+.xres dl{display:grid;grid-template-columns:auto 1fr;gap:9px 20px;margin:0}
+.xres dt{color:var(--mute2);font-size:15px}.xres dd{margin:0;font-weight:700;font-size:15px}
+.xres dd.hi{color:#c97a00;font-family:var(--plate);font-size:21px}
+.xres .pg{display:flex;align-items:center;gap:10px;color:var(--mute2);font-weight:700;font-size:14px}
+.xres .pg button{width:36px;height:36px;border-radius:11px;border:1.5px solid var(--lineD);background:var(--paper);cursor:pointer;font-size:16px}
+.xres .src{color:var(--mute2);font-size:13px;margin-top:auto}
+.xres .ex button{background:#fff}
+.xprev{margin-top:22px;background:#fff;border-radius:28px;overflow:hidden;box-shadow:0 0 0 1px var(--lineD)}
+.xprev .hd{display:flex;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid var(--lineD)}
+.xprev .hd b{font-size:15px}.xprev .hd span{color:var(--mute2);font-size:14px}
+.xprev .tw{overflow:auto;max-height:340px}
+.xprev table{border-collapse:collapse;font-size:14px;white-space:nowrap;width:100%}
+.xprev th,.xprev td{padding:10px 16px;text-align:left;border-bottom:1px solid var(--lineD)}
+.xprev th{position:sticky;top:0;background:var(--paper);color:var(--mute2);font-weight:700;font-size:13px}
+.xprev td.pc{font-family:var(--plate);font-size:18px;font-weight:700}
+.xprev tr.hit td{background:#ffe9ec}
+.xprev tbody tr{cursor:pointer}.xprev tbody tr:hover td{background:#eef3ff}
+@media (max-width:900px){.xdemo{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="demo light" id="demo">
+<div class="wrap">
+<h2 data-r>Excel yoki Word ro‘yxat bilan o‘zingiz sinang</h2>
+<p class="lead" data-r>Demo haqiqiy Excel faylni o‘qiydi: «baza.xlsx» ichida 60 ta to‘qima yozuv. O‘z Excel yoki Word (.docx) faylingizni ham yuklashingiz mumkin — u brauzerdan chiqmaydi.</p>
+<div class="xdemo">
+<div class="xbox" data-r>
+<div class="xfile"><span class="xi"><svg aria-hidden="true"><use href="#i-file"/></svg></span><div><b id="xname">baza.xlsx</b><small id="xinfo">Fayl o‘qilmoqda…</small></div><label>Fayl tanlash<input type="file" id="xfile" accept=".xlsx,.xls,.csv,.docx" aria-label="Excel yoki Word fayl"></label></div>
+<form class="pform" id="form"><input id="plate" type="text" autocomplete="off" maxlength="12" placeholder="50 A 123 BC" aria-label="Davlat raqami" value="50 A 123 BC"><button class="btn blue" type="submit">Tekshirish</button></form>
+<div class="ex" id="ex"><button type="button">50 A 123 BC</button><button type="button">01 B 777 KA</button><button type="button">50 A 128 BC</button><button type="button">50 214 AAB</button><button type="button">40 D 902 FA</button></div>
+<p class="xnote">Ikkinchisida ikkita ish bor, uchinchisida bitta belgi xato, oxirgisi bazada yo‘q.</p>
+</div>
+<div class="xres" id="res" aria-live="polite" data-r></div>
+</div>
+<div class="xprev" data-r><div class="hd"><b>Bazadagi yozuvlar — qatorni bosing</b><span id="xcount"></span></div><div class="tw" id="xtable"></div></div>
+</div>
+</section>
+
+<style>
+.sec{padding:140px 0}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:56px}
+.tile{padding:26px;border-radius:24px;background:linear-gradient(180deg,#10151F,#0B0F18);box-shadow:0 0 0 1px var(--line);transition:transform .4s var(--ease),box-shadow .4s}
+.tile:hover{transform:translateY(-4px);box-shadow:0 0 0 1px rgba(255,181,71,.4),0 20px 40px rgba(0,0,0,.4)}
+.tile i{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;margin-bottom:20px}
+.tile:nth-child(4n+1) i{background:linear-gradient(150deg,#4f8bff,#2448c9)}.tile:nth-child(4n+2) i{background:linear-gradient(150deg,#9d80ff,#5634d1)}.tile:nth-child(4n+3) i{background:linear-gradient(150deg,#ffc56b,#e48a12)}.tile:nth-child(4n+4) i{background:linear-gradient(150deg,#2fe0cc,#0f8f86)}
+.tile svg{width:22px;height:22px}
+.tile h3{font-size:18px;font-weight:750;letter-spacing:-.01em}
+.tile p{color:var(--mute);font-size:15px;margin-top:8px}
+@media (max-width:980px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.tiles{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="xavfsizlik">
+<div class="wrap">
+<h2 data-r>Ma’lumot telefondan chiqmaydi</h2>
+<p class="lead" data-r>Bazada shaxsiy ma’lumot bor, shuning uchun himoya ilovaning asosida.</p>
+<div class="tiles">
+<article class="tile" data-r><i><svg aria-hidden="true"><use href="#i-wifi"/></svg></i><h3>Internet ruxsati yo‘q</h3><p>Ilova tarmoqqa chiqa olmaydi: ruxsat so‘ralmagan.</p></article>
+<article class="tile" data-r><i><svg aria-hidden="true"><use href="#i-db"/></svg></i><h3>Shifrlangan baza</h3><p>SQLCipher bilan shifrlanadi, kalit Android Keystore’da.</p></article>
+<article class="tile" data-r><i><svg aria-hidden="true"><use href="#i-key"/></svg></i><h3>Login, parol, barmoq izi</h3><p>Hisobni faqat administrator ochadi; 5 xato parol hisobni bloklaydi.</p></article>
+<article class="tile" data-r><i><svg aria-hidden="true"><use href="#i-users"/></svg></i><h3>Rollar va huquqlar</h3><p>Xodim faqat roli ruxsat bergan bo‘limlarni ko‘radi.</p></article>
+<article class="tile" data-r><i><svg aria-hidden="true"><use href="#i-shot"/></svg></i><h3>Skrinshot bloklangan</h3><p>Ekrandan nusxa olish va ekran yozuvi ishlamaydi.</p></article>
+<article class="tile" data-r><i><svg aria-hidden="true"><use href="#i-clock"/></svg></i><h3>Muddatli baza</h3><p>Amal qilish muddati tugagach qidiruv yopiladi.</p></article>
+<article class="tile" data-r><i><svg aria-hidden="true"><use href="#i-list"/></svg></i><h3>Jurnal</h3><p>Vaqt, raqam, natija, manba va xodim yozib boriladi.</p></article>
+<article class="tile" data-r><i><svg aria-hidden="true"><use href="#i-file"/></svg></i><h3>Manba fayl o‘chiriladi</h3><p>Yuklashdan keyin Excel faylni o‘chirish taklif qilinadi.</p></article>
+</div>
+</div>
+</section>
+
+<style>
+.road{padding:140px 0}
+.tl{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:64px}
+.tl::before{content:"";position:absolute;left:0;right:0;top:9px;height:2px;background:var(--lineD)}
+.tl .fill{position:absolute;left:0;top:9px;height:2px;width:100%;background:linear-gradient(90deg,var(--blue),var(--amber));transform-origin:0 50%;transform:scaleX(0)}
+.tl article{position:relative;padding-top:42px}
+.tl article::before{content:"";position:absolute;top:0;left:0;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--lineD);transition:background .4s,box-shadow .4s}
+.tl article.on::before{background:var(--blue);box-shadow:0 0 0 6px rgba(61,123,255,.2)}
+.tl time{font-size:14px;font-weight:700;color:var(--blue)}
+.tl h3{font-size:24px;font-weight:800;font-stretch:115%;letter-spacing:-.02em;margin-top:6px}
+.tl p{color:var(--mute2);font-size:15.5px;margin-top:8px}
+.money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:64px}
+.money article{background:var(--ink);color:#fff;border-radius:26px;padding:30px}
+.money b{display:block;font-size:clamp(34px,3.4vw,48px);line-height:1;font-weight:850;font-stretch:118%;letter-spacing:-.03em;color:var(--amber)}
+.money p{color:#aab3c4;margin-top:12px;font-size:15.5px}
+.road .fine{color:var(--mute2);font-size:14px;margin-top:16px}
+@media (max-width:860px){.tl{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:30px}.tl::before,.tl .fill{display:none}.money{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="road light" id="yol" data-s="road">
+<div class="wrap">
+<h2 data-r>Namanganda pilot, keyin respublika</h2>
+<p class="lead" data-r>Namangan viloyati MIB boshqarmasi bilan sinov bo‘yicha xat bor. Pilotda tekshirish vaqti, to‘g‘ri o‘qish ulushi va bir reydda tekshirilgan avtomobillar soni o‘lchanadi.</p>
+<div class="tl" id="tl"><span class="fill" id="tlfill"></span>
+<article><time>2026, dekabr</time><h3>MVP</h3><p>Android ilova tayyor, baza shifrlangan, rollar ishlaydi.</p></article>
+<article><time>2027, yanvar–mart</time><h3>Pilot</h3><p>Namangan MIB bilan sinov va o‘lchovlar.</p></article>
+<article><time>2027, aprel–sentabr</time><h3>Kengaytirish</h3><p>Jonli skaner, yana ikki viloyat, xavfsizlik ekspertizasi.</p></article>
+<article><time>2027, oktabrdan</time><h3>Respublika</h3><p>Barcha hududlar, idora tizimiga ulanish.</p></article>
+</div>
+<div class="money">
+<article data-r><b>40 000 so‘m</b><p>Bitta qurilma uchun oylik litsenziya.</p></article>
+<article data-r><b><span data-count="275">275</span> qurilma</b><p>Yillik xarajat qoplanadigan nuqta.</p></article>
+<article data-r><b>+300 mln so‘m</b><p>Ikkinchi yil natijasi, 1 000 qurilmada.</p></article>
+</div>
+<p class="fine">Moliyaviy raqamlar jamoaning taxminiy farazi, pilot natijasi bilan aniqlashtiriladi.</p>
+</div>
+</section>
+
+<style>
+.end{position:relative;padding:140px 0;overflow:hidden;background:radial-gradient(800px 500px at 80% 50%,rgba(255,77,94,.16),transparent 70%),var(--night)}
+.end .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:60px;align-items:center}
+.end h2{font-size:clamp(44px,6vw,92px);line-height:.95;font-stretch:122%}
+.end .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}
+.end .pic{position:relative;justify-self:center;width:min(380px,100%);aspect-ratio:768/1100;border-radius:34px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 1px var(--line)}
+.end .pic img{position:absolute;inset:-12% 0;width:100%;height:124%;object-fit:cover;will-change:transform}
+.end .badge{position:absolute;left:18px;right:18px;bottom:18px;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,#ff5468,#c41a3d);box-shadow:0 14px 34px rgba(255,77,94,.45);color:#fff}
+.end .badge i{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-style:normal;font-weight:800}
+.end .badge b{display:block;font-size:20px;font-weight:850;font-stretch:118%}
+.end .badge small{font-size:13px;opacity:.9}
+.js .end .badge{opacity:0;transform:translateY(20px) scale(.95);transition:opacity .7s .5s var(--ease),transform .7s .5s cubic-bezier(.34,1.56,.64,1)}
+.js .end .pic.in .badge{opacity:1;transform:none}
+@media (max-width:860px){.end .wrap{grid-template-columns:minmax(0,1fr)}}
+footer{padding:40px 0 60px;color:var(--mute);font-size:13.5px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;gap:30px;flex-wrap:wrap}
+footer p{max-width:62em}
+
+</style>
+<section class="end" data-s="end">
+<div class="wrap">
+<div><h2 data-r>Oflayn.<br>Himoyalangan.<br>Sinovga tayyor.</h2>
+<div class="cta" data-r><a class="btn main" href="ilova/">Ilovani ochish<svg aria-hidden="true"><use href="#i-arrow"/></svg></a><a class="btn line" href="#video">Videolarni ko‘rish</a><a class="btn line" href="MIB_Qidiruv_2.1.1.apk" download>Android APK yuklab olish</a></div></div>
+<div class="pic" data-r="s"><img src="img/end.jpg" alt="Kechki ko‘chada qora Chevrolet Malibu, raqami 01 B 777 KA" id="endbg" loading="lazy"><div class="badge"><i>!</i><div><b>TOPILDI · 01 B 777 KA</b><small>Bazada ikkita ish bor</small></div></div></div>
+</div>
+</section>
+<footer><div class="wrap"><p>MIB Qidiruv «Jamoat xavfsizligi – 2026» xakatoni uchun tayyorlangan loyiha. Bu sahifa Majburiy ijro byurosining rasmiy resursi emas. Ekranlar ilova demosidan olingan; baza, raqam, ism va sonlar namuna. Sahna suratlari sun’iy intellekt yordamida tayyorlangan, raqam belgilari keyin qo‘yilgan.</p><p>© 2026 MIB Qidiruv jamoasi</p></div></footer>
+
+<script src="xlsx.full.min.js"></script>
+<script>
+/* ---------- Skroll sahnalari ---------- */
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); countUp(e.target); io.unobserve(e.target); } }), { threshold: .18, rootMargin: '0px 0px -6% 0px' });
+document.querySelectorAll('[data-r]').forEach((el, i) => { el.style.transitionDelay = (el.parentElement.querySelectorAll(':scope>[data-r]').length > 2 ? ([...el.parentElement.children].indexOf(el) % 4) * 90 : 0) + 'ms'; io.observe(el); });
+function countUp(root) {
+  root.querySelectorAll?.('[data-count]').forEach(el => {
+    if (el.dataset.done) return; el.dataset.done = 1; const n = +el.dataset.count, t0 = performance.now(), f = n => n.toLocaleString('ru-RU').replace(/,/g, ' ');
+    if (RM) { el.textContent = f(n); return; }
+    const step = t => { const p = Math.min(1, (t - t0) / 1600); el.textContent = f(Math.round(n * (1 - (1 - p) ** 4))); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
+  });
+}
+// So‘zlarni ajratish
+const sayp = $('sayp');
+sayp.innerHTML = sayp.textContent.split(/(\[[^\]]+\])/).map(part => part.startsWith('[') ? part.slice(1, -1).split(' ').map(w => `<span class="w hot">${w}</span>`).join(' ') : part.split(/(\s+)/).map(w => /\S/.test(w) ? `<span class="w">${w}</span>` : w).join('')).join('');
+const words = [...sayp.querySelectorAll('.w')];
+const steps = [...document.querySelectorAll('.step')], shots = [...document.querySelectorAll('#dev img')], dots = [...document.querySelectorAll('.dots i')], dev = $('dev');
+const track = $('track'), gal = document.querySelector('.gal'), gcount = $('gcount');
+const tl = document.querySelectorAll('#tl article'), tlfill = $('tlfill');
+let ticking = false, curStep = -1;
+function frame() {
+  ticking = false;
+  const vh = innerHeight, y = scrollY, doc = document.documentElement.scrollHeight - vh;
+  $('bar').style.transform = `scaleX(${clamp(y / doc)})`;
+  $('top').classList.toggle('solid', y > 30);
+  if (RM) return;
+  const wide = innerWidth > 760;
+  if (wide) { const p = clamp(y / vh); scrollP = p; applyScene(); $('herocopy').style.transform = `translateY(${p * -70}px)`; $('herocopy').style.opacity = 1 - p * 1.4; }
+  const s = document.getElementById('say').getBoundingClientRect();
+  if (wide) { const p = clamp((-s.top + vh * .25) / (s.height - vh * .9)); const n = Math.round(p * words.length); words.forEach((w, i) => w.classList.toggle('on', i < n)); }
+  // Hikoya: faol qadam
+  let act = 0; steps.forEach((st, i) => { const r = st.getBoundingClientRect(); if (r.top < vh * .55) act = i; });
+  if (act !== curStep) { curStep = act; steps.forEach((st, i) => st.classList.toggle('on', i === act)); shots.forEach((im, i) => im.classList.toggle('on', i === act)); dots.forEach((d, i) => d.classList.toggle('on', i === act)); dev.className = 'dev ' + (steps[act].dataset.c || ''); }
+  // Gorizontal galereya
+  if (innerWidth > 860) { const g = gal.getBoundingClientRect(); const p = clamp(-g.top / (g.height - vh)); const max = track.scrollWidth - innerWidth + 60; track.style.transform = `translateX(${-p * max}px)`; gcount.textContent = String(Math.min(10, 1 + Math.floor(p * 10))).padStart(2, '0'); }
+  // Parallaks fonlar
+  for (const [id, k] of [['numsbg', -12], ['endbg', -9]]) { const el = $(id), r = el.parentElement.getBoundingClientRect(); if (r.bottom > 0 && r.top < vh) { const p = (r.top + r.height / 2 - vh / 2) / vh; el.style.transform = `translateY(${p * k}%)`; } }
+  // Yo‘l xaritasi chizig‘i
+  const t = $('tl').getBoundingClientRect(); const tp = clamp((vh * .85 - t.top) / (vh * .6)); tlfill.style.transform = `scaleX(${tp})`; tl.forEach((a, i) => a.classList.toggle('on', tp >= i / 3 - .02));
+}
+addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });
+addEventListener('resize', frame);
+if (RM) { words.forEach(w => w.classList.add('on')); tlfill.style.transform = 'none'; }
+
+
+/* ---------- Kirish sahnasi: skaner ---------- */
+const scene = $('scene'), beam = $('beam'), locks = [...scene.querySelectorAll('.lk')], redglow = $('redglow');
+let scrollP = 0, mx = 0, my = 0;
+function applyScene() { if (innerWidth <= 760) { scene.style.transform = ''; return; } scene.style.transform = `translateX(${mx * -16}px) translateY(${my * -8 + scrollP * 50}px) scale(${1.02 + scrollP * .06})`; }
+addEventListener('pointermove', e => { if (RM) return; mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; requestAnimationFrame(applyScene); }, { passive: true });
+function scrambleTo(el, txt, dur) { const A = 'ABCDEFGHJKLMNPRSTUVXYZ0123456789', t0 = performance.now(); const f = t => { const p = Math.min(1, (t - t0) / dur), n = Math.floor(p * txt.length); el.textContent = txt.split('').map((c, i) => i < n || c === ' ' ? c : A[Math.floor(Math.random() * A.length)]).join(''); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+function finalState() { locks.forEach(l => l.classList.add('on', 'done')); redglow.classList.add('on'); $('hN').textContent = '6/6'; $('hF').textContent = '1'; $('hT').textContent = '0,8 s'; }
+function runScan() {
+  if (RM) { finalState(); return; }
+  locks.forEach(l => l.classList.remove('on', 'done')); redglow.classList.remove('on'); $('hN').textContent = '0/6'; $('hF').textContent = '0'; $('hT').textContent = '0,0 s';
+  beam.classList.add('on'); const D = 5200, t0 = performance.now(); let seen = 0, found = 0;
+  const step = t => {
+    const p = (t - t0) / D, x = -6 + p * 112; beam.style.left = x + '%';
+    locks.forEach(l => { if (!l.classList.contains('on') && x >= +l.dataset.x) {
+      l.classList.add('on'); const b = l.querySelector('b'); scrambleTo(b, b.dataset.p, 450); seen++; $('hN').textContent = seen + '/6'; $('hT').textContent = (0.6 + Math.random() * .4).toFixed(1).replace('.', ',') + ' s';
+      setTimeout(() => { l.classList.add('done'); if (l.classList.contains('r')) { found++; $('hF').textContent = found; redglow.classList.add('on'); } }, 480); } });
+    if (p < 1) requestAnimationFrame(step); else { beam.classList.remove('on'); setTimeout(runScan, 4200); }
+  };
+  requestAnimationFrame(step);
+}
+const heroIO = new IntersectionObserver(es => { if (es[0].isIntersecting && !runScan.started) { runScan.started = 1; setTimeout(runScan, 900); } }, { threshold: .2 }); heroIO.observe($('hero'));
+
+frame();
+/* ---------- Excel demo ---------- */
+const BAZA_XLSX = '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';
+const CARIMG = { '50A123BC': 'img/car1.jpg', '01B777KA': 'img/car2.jpg', '50A128BC': 'img/car3.jpg', '40D902FA': 'img/car4.jpg' };
+const DB = { cols: [], rows: [], pc: 0, name: 'baza.xlsx' };
+const key = s => String(s ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const isPlate = k => /^\d{2}[A-Z]\d{3}[A-Z]{2}$|^\d{5}[A-Z]{3}$/.test(k);
+function show(k) { let m = k.match(/^(\d{2})([A-Z])(\d{3})([A-Z]{2})$/); if (m) return [m[1], m[2] + ' ' + m[3] + ' ' + m[4]]; m = k.match(/^(\d{2})(\d{3})([A-Z]{3})$/); if (m) return [m[1], m[2] + ' ' + m[3]]; return [k.slice(0, 2), k.slice(2)]; }
+const plateHtml = k => { const [a, b] = show(k); return '<div class="pl"><span>' + esc(a) + '</span><span>' + esc(b) + '</span><em>UZ</em></div>'; };
+const cell = (c, v) => typeof v === 'number' && /summa|qarz/i.test(c) ? v.toLocaleString('ru-RU').replace(/,/g, ' ') + ' so‘m' : String(v ?? '');
+const res = $('res'), inp = $('plate'), info = $('xinfo');
+let cur = null;
+function docxRows(buf) {
+  const cfb = XLSX.CFB.read(buf, { type: 'array' }), f = XLSX.CFB.find(cfb, 'word/document.xml') || XLSX.CFB.find(cfb, '/word/document.xml');
+  if (!f) throw new Error('empty');
+  const doc = new DOMParser().parseFromString(new TextDecoder().decode(f.content), 'application/xml'), W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const txt = el => [...el.getElementsByTagNameNS(W, 't')].map(t => t.textContent).join('');
+  let best = null, bs = 0;
+  for (const tb of doc.getElementsByTagNameNS(W, 'tbl')) { const rows = [...tb.getElementsByTagNameNS(W, 'tr')].map(tr => [...tr.getElementsByTagNameNS(W, 'tc')].map(tc => [...tc.getElementsByTagNameNS(W, 'p')].map(txt).join(' ').trim())); const sc = rows.flat().filter(v => isPlate(key(v))).length; if (sc > bs) { bs = sc; best = rows; } }
+  if (best && best.length > 1) return best;
+  const re = /(\d{2})\s?([A-Z])\s?(\d{3})\s?([A-Z]{2})(?![A-Z])|(\d{2})\s?(\d{3})\s?([A-Z]{3})(?![A-Z])/g, out = [['Davlat raqami', 'Matndan']];
+  for (const p of doc.getElementsByTagNameNS(W, 'p')) { const t = txt(p); let m; while ((m = re.exec(t.toUpperCase()))) out.push([m[0], t.trim()]); }
+  return out;
+}
+function load(buf, name) {
+  let a;
+  if (/\.docx$/i.test(name)) a = docxRows(buf).filter(r => r.some(v => String(v).trim() !== ''));
+  else { const wb = XLSX.read(buf, { type: 'array' }), ws = wb.Sheets[wb.SheetNames[0]]; a = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }).filter(r => r.some(v => String(v).trim() !== '')); }
+  if (a.length < 2) throw new Error('empty');
+  DB.cols = a[0].map((c, i) => String(c).trim() || '#' + (i + 1)); DB.rows = a.slice(1); DB.name = name;
+  let best = 0, bs = -1; DB.cols.forEach((c, j) => { const sc = DB.rows.slice(0, 40).filter(r => isPlate(key(r[j]))).length * 2 + (/raqam|номер/i.test(c) ? 3 : 0); if (sc > bs) { bs = sc; best = j; } }); DB.pc = best;
+  $('xname').textContent = name;
+  info.textContent = DB.rows.length + ' ta yozuv · ' + DB.cols.length + ' ta ustun · raqam ustuni: «' + DB.cols[DB.pc] + '»';
+  table(); check();
+}
+function table(hit) {
+  const idx = DB.cols.slice(0, 7).map((_, j) => j); if (!idx.includes(DB.pc)) idx[0] = DB.pc;
+  $('xcount').textContent = DB.name + ' · ' + DB.rows.length + ' qator';
+  $('xtable').innerHTML = '<table><thead><tr>' + idx.map(j => '<th>' + esc(DB.cols[j]) + '</th>').join('') + '</tr></thead><tbody>' +
+    DB.rows.map(r => '<tr class="' + (hit && key(r[DB.pc]) === hit ? 'hit' : '') + '" data-p="' + esc(key(r[DB.pc])) + '">' + idx.map(j => '<td class="' + (j === DB.pc ? 'pc' : '') + '">' + esc(cell(DB.cols[j], r[j])) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+}
+function near(k) { const o = new Set(); for (const r of DB.rows) { const x = key(r[DB.pc]); if (x.length !== k.length || x === k) continue; let d = 0; for (let i = 0; i < k.length; i++) if (x[i] !== k[i]) d++; if (d === 1) o.add(x); } return [...o].slice(0, 4); }
+function render() {
+  const { k, recs, i } = cur; const car = CARIMG[k] ? '<span class="car"><img src="' + CARIMG[k] + '" alt="Avtomobil surati"></span>' : '';
+  if (recs.length) {
+    const r = recs[i];
+    res.className = 'xres r in';
+    res.innerHTML = '<div class="anim"><div class="st"><i>!</i>TOPILDI</div></div><div class="tp anim">' + plateHtml(k) + car + '</div>' +
+      (recs.length > 1 ? '<div class="pg"><button type="button" data-d="-1" aria-label="Oldingi yozuv">‹</button>Yozuv ' + (i + 1) + ' / ' + recs.length + '<button type="button" data-d="1" aria-label="Keyingi yozuv">›</button></div>' : '') +
+      '<dl class="anim">' + DB.cols.map((c, j) => j === DB.pc || r[j] === '' ? '' : '<dt>' + esc(c) + '</dt><dd class="' + (/summa|qarz/i.test(c) ? 'hi' : '') + '">' + esc(cell(c, r[j])) + '</dd>').join('') + '</dl><p class="src">Manba: ' + esc(DB.name) + ', ' + (DB.rows.indexOf(r) + 2) + '-qator</p>';
+  } else {
+    const n = near(k);
+    res.className = 'xres g in';
+    res.innerHTML = '<div class="anim"><div class="st"><i>✓</i>TOPILMADI</div></div><div class="tp anim">' + plateHtml(k) + car + '</div>' +
+      (n.length ? '<p><b>Shuni nazarda tutdingizmi?</b> Bitta belgi farq qiladigan raqamlar bazada bor:</p><div class="ex">' + n.map(x => '<button type="button" data-p="' + x + '">' + show(x).join(' ') + '</button>').join('') + '</div>'
+        : '<p style="color:var(--mute2)">O‘xshash raqam ham yo‘q. Raqamni avtomobildagi belgi bilan solishtiring.</p>') + '<p class="src">Manba: ' + esc(DB.name) + ', ' + DB.rows.length + ' ta yozuv tekshirildi</p>';
+  }
+  table(recs.length ? k : null);
+}
+function check() {
+  if (!DB.rows.length) return;
+  const k = key(inp.value);
+  if (k.length < 7) { res.className = 'xres in'; res.innerHTML = '<p class="lead" style="margin:0">Raqamni to‘liq kiriting. Masalan: 50 A 123 BC.</p>'; return; }
+  cur = { k, recs: DB.rows.filter(r => key(r[DB.pc]) === k), i: 0 }; render();
+}
+$('form').addEventListener('submit', e => { e.preventDefault(); check(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('.ex button'); if (b) { inp.value = b.dataset.p ? show(b.dataset.p).join(' ') : b.textContent; check(); return; }
+  const d = e.target.closest('.pg button'); if (d && cur) { cur.i = (cur.i + +d.dataset.d + cur.recs.length) % cur.recs.length; render(); return; }
+  const tr = e.target.closest('.xprev tbody tr'); if (tr) { inp.value = show(tr.dataset.p).join(' '); check(); res.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+});
+$('xfile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return; info.textContent = 'Fayl o‘qilmoqda…';
+  const r = new FileReader(); r.onload = () => { try { load(new Uint8Array(r.result), f.name); } catch { info.textContent = 'Faylni o‘qib bo‘lmadi. Birinchi qatorda ustun nomlari bo‘lsin.'; } }; r.readAsArrayBuffer(f);
+});
+if (window.XLSX) { try { load(Uint8Array.from(atob(BAZA_XLSX), c => c.charCodeAt(0)), 'baza.xlsx'); } catch { info.textContent = 'baza.xlsx ochilmadi. O‘z faylingizni tanlang.'; } } else info.textContent = 'Excel o‘quvchi yuklanmadi. Sahifani yangilang.';
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+# MIB Qidiruv — prototip
+
+**Qidiruvdagi avtomobilni davlat raqami bo‘yicha, internetsiz aniqlaydigan mobil tizim.**
+«Jamoat xavfsizligi – 2026» xakatoni uchun loyiha.
+
+- Sayt: **https://mibqidiruv.markazcrm.uz**
+- Ilova demosi (brauzerda): **https://mibqidiruv.markazcrm.uz/ilova/**
+- Android ilova: [MIB_Qidiruv_2.1.1.apk](dist/MIB_Qidiruv_2.1.1.apk)
+
+<p>
+<img src="sayt/shots/skaner.jpg" width="200" alt="Skaner ekrani">
+<img src="sayt/shots/topildi.jpg" width="200" alt="Topildi natijasi">
+<img src="sayt/shots/baza.jpg" width="200" alt="Baza ekrani">
+<img src="sayt/shots/rollar.jpg" width="200" alt="Rollar ekrani">
+</p>
+
+## Muammo
+
+Majburiy ijro byurosining sayti, ilovasi va Telegram-boti fuqaro uchun ishlaydi: qidiruv pasport, JShShIR yoki STIR bo‘yicha va internet orqali bo‘ladi. Davlat ijrochisi esa ko‘chada yoki jarima maydonida mashinani ko‘radi — uning qo‘lida faqat raqam bor. Raqamni ro‘yxatdan qo‘lda qidirish sekin va xatoga moyil.
+
+## Yechim
+
+Ijrochi telefon kamerasini avtomobil raqamiga tutadi. Ilova raqamni telefonning o‘zida saqlangan qidiruv ro‘yxati bilan solishtiradi va bir soniyada javob beradi: **«Topildi»** (qizil signal, ovoz, tebranish, ijro ishi ma’lumotlari) yoki **«Topilmadi»**.
+
+## Ilmiy-amaliy yangilik
+
+1. **Raqam bo‘yicha oflayn qidiruv.** Baza qurilmada, tekshiruv tarmoqsiz ishlaydi, ma’lumot tashqariga chiqmaydi.
+2. **O‘zbekiston davlat raqamlari uchun algoritm.** Jismoniy (`01 A 123 BC`) va yuridik (`01 123 ABC`) shaxs qoliplari, 14 hudud kodi tekshiruvi, bir belgi farq qilgan raqamni taklif qilish.
+3. **Ro‘yxatni avtomatik tahlil.** Excel, CSV va Word (.docx) fayldan raqam ustuni topiladi; bo‘sh, noto‘g‘ri formatli, hududi mavjud bo‘lmagan va takror qatorlar ajratiladi; qarz summasi va hududlar kesimi hisoblanadi.
+4. **Sharoitga moslashuv.** Kadr yorug‘ligi o‘lchanib, qorong‘ida chiroq taklif qilinadi; interfeys faslga qarab o‘zgaradi; ma’lumot rolga qarab cheklanadi.
+
+## Imkoniyatlar
+
+| Dala ishi | Boshqaruv |
+|---|---|
+| Kamera skaneri | Excel, CSV va Word import |
+| Qo‘lda kiritish, raqam niqobi | Import tahlili va xatolar ro‘yxati |
+| O‘xshash raqam taklifi | Baza qurilmada, amal qilish muddati bilan |
+| Kechasi chiroq taklifi, fasl rejimi | Login, parol, 4 rol va 8 huquq |
+| O‘zbek (lotin, kirill) va rus tili | Jurnal va haftalik grafik |
+| Ovoz va tebranish signali | Raqamlangan dalolatnoma (DL-2026-0001) |
+
+## Xavfsizlik
+
+- Ochiq ro‘yxatdan o‘tish yo‘q: hisobni faqat administrator ochadi, vaqtinchalik parol birinchi kirishda almashtiriladi.
+- 5 marta xato parol — hisob bloklanadi. Login va parollar ekranda xiralashtiriladi.
+- Tekshiruvchi roli faqat «Topildi / Topilmadi» ni ko‘radi, shaxsiy ma’lumotni emas.
+- Android ilovada **internet ruxsati yo‘q** (yagona ruxsat — tebranish), tashqi sahifaga o‘tish bloklangan, zaxira nusxa o‘chirilgan.
+
+## Repozitoriy tuzilishi
+
+```
+ilova/        Ilova manbasi (HTML, CSS, JS), namuna baza, avtomobil kadrlari, qo‘llanma videolari
+sayt/         Loyiha sayti manbasi va ekran rasmlari
+android/      Android (WebView) o‘rami: manifest, Java kodi, ikonkalar, shriftlar, build.sh
+namunalar/    Sinash uchun Excel va Word fayllar
+dist/         Tayyor veb-sayt (hostingga shu papka joylanadi) va APK
+build_dist.py Hammasini yig‘uvchi skript
+```
+
+## Ishga tushirish
+
+```bash
+python3 build_dist.py          # ilova/ va sayt/ ni yig‘ib, dist/ ni yangilaydi
+cd dist && python3 -m http.server 8000
+# brauzerda: http://localhost:8000  va  http://localhost:8000/ilova/
+```
+
+Demo hisoblar ilovaning kirish ekranida ko‘rsatilgan (xiralashtirilgan, bosilsa maydonlar o‘zi to‘ladi).
+APK yig‘ish: `android/build.sh` (imzo kaliti repoda yo‘q, muhit o‘zgaruvchilari orqali beriladi).
+
+## Muhim eslatmalar
+
+- Bu — **prototip**. Brauzer demosida kamera o‘rnida 4 ta namuna kadr ishlatiladi; jonli kamera bilan raqam o‘qish keyingi bosqichda (MVP).
+- Bazadagi barcha yozuvlar, ismlar va summalar **to‘qima**.
+- Sahna suratlari sun’iy intellekt yordamida tayyorlangan, davlat raqamlari keyin qo‘yilgan.
+- Sayt va ilova Majburiy ijro byurosining rasmiy resursi emas.
+
+## Yo‘l xaritasi
+
+1. **MVP (1–2 oy):** Android ilova, jonli kamera bilan raqam o‘qish.
+2. **Sinov (3-oy):** Namangan viloyati MIB bilan pilot.
+3. **Kengaytirish (4–9 oy):** respublika bo‘yicha; E-ijro auksion, YHXX avtoreestri, OneID bilan integratsiya.
+
+## Jamoa — «PROKURATURA Dasturchilari»
+
+O‘zbekiston Respublikasi Huquqni muhofaza qilish akademiyasi magistratura tinglovchilari:
+
+- Navro‘zov Islombek
+- Qayumov Diyorbek
+- Baxtiyorov Ibrohim
+- Yokubov Ilyosbek
+
+Mentorlar: Umarxo‘ajyev Asadbek, G‘aniyev Axror.
+
+© 2026 «PROKURATURA Dasturchilari» jamoasi. Barcha huquqlar himoyalangan.
