@@ -5,7 +5,7 @@ const OCR = (() => {
   const TO_D = { O: '0', Q: '0', D: '0', U: '0', C: '0', I: '1', L: '1', T: '1', J: '1', Z: '2', A: '4', S: '5', G: '6', B: '8', E: '8' };
   const TO_L = { '0': 'O', '1': 'I', '2': 'Z', '4': 'A', '5': 'S', '6': 'G', '7': 'T', '8': 'B' };
   const PAT = ['DDLDDDLL', 'DDDDDLLL'];
-  let worker = null, ready = null, busy = false;
+  let worker = null, ready = null, busy = false, lastPsm = '7';
   const base = () => new URL('ocr/', location.href).href;
 
   function init() {
@@ -68,7 +68,7 @@ const OCR = (() => {
   function prep(src, sx, sy, sw, sh, targetH = 110, mode = 'auto') {
     const pl = mode === 'raw' ? null : locate(src, sx, sy, sw, sh);
     if (pl) { // chapda alohida oq quti (hudud kodi) bo'lsa — qo'shib olish
-      const ext = Math.min(pl.w * 0.34, pl.x - sx);
+      const ext = Math.min(pl.w * (mode === 'ext' ? 0.46 : 0.34), pl.x - sx);
       if (ext > pl.w * 0.15) {
         const t = document.createElement('canvas'); t.width = 40; t.height = 10; const tx = t.getContext('2d', { willReadFrequently: true });
         const lum = (x0, w) => { tx.drawImage(src, x0, pl.y + pl.h * .1, w, pl.h * .8, 0, 0, 40, 10); const d = tx.getImageData(0, 0, 40, 10).data; let v = 0, hi = 0; for (let i = 0; i < d.length; i += 4) { const g = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; v += g; if (g > 150) hi++; } return [v / 400, hi / 400]; };
@@ -156,59 +156,97 @@ const OCR = (() => {
         }
       }
     }
+    // Diqqat: o'xshash belgilarni almashtirib bazadan «topish» qilinmaydi — bu boshqa mashinani qidiruvdagi deb ko'rsatishi mumkin.
+    // Bunday raqamlar natija ekranida «Shuni nazarda tutdingizmi?» bo'lib, ijrochi tasdig'i bilan taklif qilinadi.
     return [...seen.entries()].sort((a, b) => b[1] - a[1]).map(([k, s]) => ({ k, s }));
   }
 
   async function readCanvas(cv, psm = '7') {
     const w = await init();
-    await w.setParameters({ tessedit_pageseg_mode: psm });
-    const r = await w.recognize(cv);
+    if (lastPsm !== psm) { await w.setParameters({ tessedit_pageseg_mode: psm }); lastPsm = psm; }
+    const r = await w.recognize(cv, {}, { text: true, blocks: false, layoutBlocks: false, hocr: false, tsv: false, box: false, unlv: false, osd: false, pdf: false, imageColor: false, imageGrey: false, imageBinary: false, debug: false });
     return { text: r.data.text || '', conf: r.data.confidence || 0 };
   }
 
   /* Kameradan yoki rasmdan belgilangan sohani o'qish: bir nechta usul, birinchi to'g'ri natijada to'xtaydi */
-  async function readRegion(src, sx, sy, sw, sh, inBase) {
-    if (busy) return null; busy = true;
+  async function readRegion(src, sx, sy, sw, sh, inBase, modes = ['auto', 'ext', 'raw'], wait = false) {
+    if (busy && !wait) return null;
+    while (busy) await new Promise(r => setTimeout(r, 30));
+    busy = true;
     try {
       const tries = []; let cand = [];
-      const good = c => c.length && c[0].s >= 25;
-      for (const mode of ['auto', 'ext', 'raw']) {
-        const cv = prep(src, sx, sy, sw, sh, 110, mode);
+      for (const mode of modes) {
+        const cv = prep(src, sx, sy, sw, sh, 100, mode);
         const r = await readCanvas(cv, '7'); tries.push(r.text);
         cand = candidates(tries.join('\n'), inBase);
-        if (good(cand)) break;
-        if (mode === 'auto' && !cv.found) { /* belgi topilmadi */ }
+        if (cand.length && cand[0].s >= 25) break;
       }
       return { best: cand[0] || null, all: cand.slice(0, 4), raw: tries.map(t => t.trim()).join(' | ') };
     } finally { busy = false; }
   }
 
-  /* Galereyadagi butun rasm: plitkalar bo'yicha qidirish */
-  async function readImage(img, inBase, onStep) {
-    const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
-    const all = new Map(); let raw = [];
-    const push = (res) => { if (!res) return; raw.push(res.raw); for (const c of res.all) if (!all.has(c.k) || all.get(c.k) < c.s) all.set(c.k, c.s); };
-    const ar = 4.5;
-    const scales = [0.5, 0.36, 0.26, 0.18];
-    let step = 0, total = 0; const plan = [];
-    for (const s of scales) {
-      const bw = W * s, bh = Math.min(H, bw / ar * 1.6);
-      const nx = Math.max(1, Math.ceil((W - bw) / (bw * .5)) + 1), ny = Math.max(1, Math.ceil((H - bh) / (bh * .5)) + 1);
-      for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) plan.push([Math.min(W - bw, ix * bw * .5), Math.min(H - bh, iy * bh * .5), bw, bh]);
+  /* Rasmdan raqam belgisiga o'xshash joylarni tez topish (OCR'dan oldin): zich tik qirralar polosasi */
+  function findPlates(src, max = 10) {
+    const SW = src.width || src.naturalWidth, SH = src.height || src.naturalHeight;
+    const sc = Math.min(1, 900 / Math.max(SW, SH)), W = Math.max(40, Math.round(SW * sc)), H = Math.max(40, Math.round(SH * sc));
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H).data, n = W * H, g = new Int16Array(n);
+    for (let i = 0; i < n; i++) g[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 151 + d[i * 4 + 2] * 28) >> 8;
+    const E = new Uint8Array(n);
+    for (let y = 0; y < H; y++) for (let xx = 1; xx < W; xx++) { const i = y * W + xx; if (Math.abs(g[i] - g[i - 1]) > 34) E[i] = 1; }
+    const r = Math.max(3, Math.round(W / 90)), D = new Uint8Array(n), pre = new Int32Array(W + 1);
+    for (let y = 0; y < H; y++) {
+      pre[0] = 0; for (let xx = 0; xx < W; xx++) pre[xx + 1] = pre[xx] + E[y * W + xx];
+      for (let xx = 0; xx < W; xx++) { const a = Math.max(0, xx - r), b = Math.min(W, xx + r + 1); if (pre[b] - pre[a] >= 3) D[y * W + xx] = 1; }
     }
-    // markazga yaqin sohalar oldin
-    plan.sort((a, b) => Math.hypot(a[0] + a[2] / 2 - W / 2, a[1] + a[3] / 2 - H * .6) / a[2] - Math.hypot(b[0] + b[2] / 2 - W / 2, b[1] + b[3] / 2 - H * .6) / b[2]);
-    total = Math.min(plan.length, 40);
-    for (const [x, y, w, h] of plan.slice(0, total)) {
-      step++; onStep?.(step / total);
-      push(await readRegion(img, x, y, w, h, inBase));
-      const top = [...all.entries()].sort((a, b) => b[1] - a[1])[0];
-      if (top && top[1] >= 120) break;      // bazadagi raqam topildi
-      if (top && top[1] >= 28 && step >= 10) break;
+    const lab = new Int32Array(n).fill(-1), st = [], out = [];
+    for (let i = 0; i < n; i++) {
+      if (!D[i] || lab[i] >= 0) continue;
+      let minx = W, maxx = 0, miny = H, maxy = 0, cnt = 0; st.push(i); lab[i] = 1;
+      while (st.length) { const j = st.pop(), jx = j % W, jy = (j / W) | 0; cnt++; if (jx < minx) minx = jx; if (jx > maxx) maxx = jx; if (jy < miny) miny = jy; if (jy > maxy) maxy = jy;
+        if (jx > 0 && D[j - 1] && lab[j - 1] < 0) { lab[j - 1] = 1; st.push(j - 1); } if (jx < W - 1 && D[j + 1] && lab[j + 1] < 0) { lab[j + 1] = 1; st.push(j + 1); }
+        if (jy > 0 && D[j - W] && lab[j - W] < 0) { lab[j - W] = 1; st.push(j - W); } if (jy < H - 1 && D[j + W] && lab[j + W] < 0) { lab[j + W] = 1; st.push(j + W); } }
+      const bw = maxx - minx + 1, bh = maxy - miny + 1, ar = bw / bh, fill = cnt / (bw * bh);
+      if (ar < 2 || ar > 10 || bh < 5 || bh > H * .22 || bw < W * .035 || bw > W * .85 || fill < .4) continue;
+      let e = 0; for (let y = miny; y <= maxy; y++) for (let xx = minx; xx <= maxx; xx++) e += E[y * W + xx];
+      const dens = e / (bw * bh); if (dens < .07 || dens > .6) continue;
+      const score = dens * fill * Math.min(1, bw / (W * .08)) / (1 + Math.abs(Math.log(ar / 4.6)));
+      out.push({ x: minx / sc, y: miny / sc, w: bw / sc, h: bh / sc, score });
     }
-    const list = [...all.entries()].sort((a, b) => b[1] - a[1]).map(([k, s]) => ({ k, s }));
-    return { best: list[0] || null, all: list.slice(0, 4), raw: raw.join(' | ') };
+    out.sort((a, b) => b.score - a.score);
+    const keep = [];
+    for (const o of out) { if (keep.some(k => !(o.x > k.x + k.w || o.x + o.w < k.x || o.y > k.y + k.h || o.y + o.h < k.y))) continue; keep.push(o); if (keep.length >= max) break; }
+    return keep;
   }
 
-  return { init, readRegion, readImage, candidates, prep, locate, get busy() { return busy; } };
+  /* Galereyadagi rasm: avval belgilarni topamiz, faqat o'sha joylarni o'qiymiz. Bir rasmda bir nechta raqam bo'lishi mumkin. */
+  async function readImage(img, inBase, onStep) {
+    const SW = img.naturalWidth || img.width, SH = img.naturalHeight || img.height;
+    const sc = Math.min(1, 1800 / Math.max(SW, SH));
+    const cv = document.createElement('canvas'); cv.width = Math.round(SW * sc); cv.height = Math.round(SH * sc);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);   // katta suratni bir marta kichraytiramiz
+    const W = cv.width, H = cv.height, found = new Map(), raw = [];
+    const add = (res, box) => { if (!res) return; raw.push(res.raw); const b = res.best; if (b && b.s >= 25) { const o = found.get(b.k); if (!o || o.s < b.s) found.set(b.k, { k: b.k, s: b.s, box: { x: box[0] / sc, y: box[1] / sc, w: box[2] / sc, h: box[3] / sc } }); } };
+    const plates = findPlates(cv, 10), boxes = plates.map(p => { const mx = p.w * .18, my = p.h * .9; const x = Math.max(0, p.x - mx), y = Math.max(0, p.y - my); return [x, y, Math.min(W - x, p.w + mx * 2), Math.min(H - y, p.h + my * 2)]; });
+    let step = 0; const total = boxes.length || 1;
+    for (let i = 0; i < boxes.length; i++) {
+      step++; onStep?.(step / (total + 1)); const p = plates[i], b = boxes[i];
+      const tight = [Math.max(0, p.x - p.w * .1), Math.max(0, p.y - p.h * .5), Math.min(W, p.w * 1.2), Math.min(H, p.h * 2)];
+      let r = await readRegion(cv, ...tight, inBase, ['raw'], true);
+      if (!r?.best || r.best.s < 25) r = await readRegion(cv, ...b, inBase, ['auto', 'ext'], true);
+      add(r, b);
+    }
+    if (!found.size) { // zaxira: kattaroq plitkalar (tez, cheklangan)
+      const plan = []; for (const f of [0.5, 0.34]) { const bw = W * f, bh = Math.min(H, bw / 2.6); for (let y = H * .25; y + bh <= H; y += bh * .6) for (let x = 0; x + bw <= W + 1; x += bw * .5) plan.push([Math.min(x, W - bw), y, bw, bh]); }
+      plan.sort((a, b) => Math.hypot(a[0] + a[2] / 2 - W / 2, a[1] + a[3] / 2 - H * .6) - Math.hypot(b[0] + b[2] / 2 - W / 2, b[1] + b[3] / 2 - H * .6));
+      const lim = Math.min(plan.length, 12);
+      for (let i = 0; i < lim; i++) { onStep?.((total + i / lim) / (total + 1)); add(await readRegion(cv, ...plan[i], inBase, ['auto', 'ext'], true), plan[i]); if (found.size) break; }
+    }
+    onStep?.(1);
+    const list = [...found.values()].sort((a, b) => b.s - a.s);
+    return { best: list[0] || null, all: list, raw: raw.join(' | ') };
+  }
+
+  return { init, readRegion, readImage, findPlates, candidates, prep, locate, get busy() { return busy; } };
 })();

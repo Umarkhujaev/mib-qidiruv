@@ -142,12 +142,20 @@ const plate = (k, cls = '') => { const [a, b] = fmt(k); return `<span class="pl 
 const isPlate = k => /^\d{2}[A-Z]\d{3}[A-Z]{2}$|^\d{5}[A-Z]{3}$/.test(k);
 const baseOk = () => S.base.rows.length > 0;
 const expired = () => iso(new Date()) > S.base.until;
-const findRecs = k => S.base.rows.filter(r => key(r[S.base.pc]) === k);
+let IDX = null;   // raqam -> yozuvlar (tez qidirish uchun indeks)
+function baseIdx() {
+  const b = S.base, sig = b.rows.length + '|' + b.pc + '|' + b.file + '|' + b.loaded;
+  if (IDX && IDX.sig === sig && IDX.rows === b.rows) return IDX.m;
+  const m = new Map(); for (const r of b.rows) { const k = key(r[b.pc]); if (!k) continue; const a = m.get(k); a ? a.push(r) : m.set(k, [r]); }
+  IDX = { sig, rows: b.rows, m }; return m;
+}
+const findRecs = k => baseIdx().get(k) || [];
 const inBase = k => findRecs(k).length > 0;
-function near(k) {
-  const out = new Set();
-  for (const r of S.base.rows) { const x = key(r[S.base.pc]); if (x.length !== k.length || x === k) continue; let d = 0; for (let i = 0; i < k.length && d < 2; i++) if (x[i] !== k[i]) d++; if (d === 1) out.add(x); }
-  return [...out].slice(0, 4);
+const NEAR_CH = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function near(k) {   // bitta belgi farq qiladigan raqamlar — indeks bo'yicha, ro'yxat katta bo'lsa ham tez
+  const m = baseIdx(), out = [];
+  for (let i = 0; i < k.length && out.length < 4; i++) for (const c of NEAR_CH) { if (c === k[i]) continue; const v = k.slice(0, i) + c + k.slice(i + 1); if (m.has(v)) { out.push(v); if (out.length >= 4) break; } }
+  return out;
 }
 function cellTxt(col, v) {
   if (v == null || v === '') return '';
@@ -396,7 +404,7 @@ function render() {
   view.scrollTop = 0;
   view.style.paddingBottom = S.view === 'scan' ? '0' : '';
   nav.hidden = !v.tab;
-  app.dataset.v = S.view; app.dataset.season = season(); FX.set(season(), ['login', 'lang', 'newpw', 'splash', 'scan'].includes(S.view) && !(S.view === 'scan' && !baseOk())); FX.clip(S.view === 'scan' ? $('#cam') : null);
+  app.dataset.v = S.view; app.dataset.season = season(); FX.set(season(), ['login', 'lang', 'newpw', 'splash'].includes(S.view) || (S.view === 'scan' && baseOk() && S.cam === 'sample')); FX.clip(S.view === 'scan' ? $('#cam') : null);
   if (v.tab) { nav.innerHTML = '<span class="ind"></span>' + TABS.filter(t => t[3]()).map(([t, i, l]) => `<button data-a="tab" data-t="${t}" ${S.view === t ? 'aria-current="page"' : ''}>${ic(i, 23)}${esc(tr(l))}</button>`).join(''); moveInd(); }
   after();
   snap();
@@ -502,7 +510,7 @@ app.addEventListener('pointerdown', e => {
 let detT;
 /* --- haqiqiy kamera + qurilmadagi OCR --- */
 const CAM = { stream: null, track: null, loop: 0, lum: 0, last: '', err: '' };
-function camStop() { clearInterval(CAM.loop); CAM.loop = 0; clearInterval(CAM.lum); CAM.lum = 0; if (CAM.stream) { CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; CAM.track = null; } }
+function camStop() { CAM.loop = 0; clearInterval(CAM.lum); CAM.lum = 0; if (CAM.stream) { CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; CAM.track = null; } }
 function camFail(k) {
   CAM.err = k; const e = $('#camerr'); if (!e) return;
   e.querySelector('b').textContent = tr(k); e.querySelector('p').textContent = tr(k + 'Sub'); e.hidden = false; $('#cam')?.classList.add('noc');
@@ -522,7 +530,7 @@ async function camStart() {
   $('#cam')?.classList.add('ready');
   if (S.torch) setTorch(true).then(ok => { if (!ok) { S.torch = false; $('#cam')?.classList.remove('torch'); b2('[data-a=torch]', 'aria-pressed', false); } });
   ocrState('loading'); OCR.init().then(() => ocrState('ready')).catch(() => ocrState('fail'));
-  clearInterval(CAM.loop); CAM.loop = setInterval(() => autoRead(false), 450);
+  CAM.loop = (CAM.loop || 0) + 1; liveLoop(CAM.loop);
   clearInterval(CAM.lum); CAM.lum = setInterval(() => lowLightOf($('#vid')), 2500); setTimeout(() => lowLightOf($('#vid')), 900);
 }
 function lumOf(el) { try { const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(el, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; return s / (d.length / 4); } catch { return 255; } }
@@ -547,13 +555,21 @@ function accept(k, via) {
   showRead(k); cam.classList.add('busy', 'found-plate'); SFX.shutter(); buzz(20);
   setTimeout(() => { if (S.view === 'scan' && cam.isConnected) check(k, via); }, 650);
 }
+async function liveLoop(id) {   // navbatdagi o'qish faqat oldingisi tugagach boshlanadi — telefon qotmaydi
+  while (CAM.loop === id && S.view === 'scan' && S.cam === 'live') {
+    const t0 = performance.now(); await autoRead(false);
+    const spent = performance.now() - t0; await new Promise(r => setTimeout(r, Math.max(120, Math.min(600, spent * .6))));
+  }
+}
+let tick = 0;
 async function autoRead(force) {
   const v = $('#vid'), cam = $('#cam');
   if (!v || !v.videoWidth || S.view !== 'scan' || document.hidden || !cam || cam.classList.contains('busy') || !$('#ocrst') || $('#ocrst').dataset.s !== 'ready') return null;
   if (OCR.busy) { if (!force) return null; while (OCR.busy) await new Promise(r => setTimeout(r, 60)); }
   const c = cropFor(v, false); if (!c) return null;
-  let r = null; try { r = await OCR.readRegion(v, ...c, inBase); } catch { return null; }
-  if (force && (!r?.best || r.best.s < 25)) { const c2 = cropFor(v, true); try { const r2 = await OCR.readRegion(v, ...c2, inBase); if (r2?.best && (!r?.best || r2.best.s > r.best.s)) r = r2; } catch { } }
+  tick++; const modes = force ? ['auto', 'ext', 'raw'] : [tick % 3 === 2 ? 'ext' : 'auto'];
+  let r = null; try { r = await OCR.readRegion(v, ...c, inBase, modes, force); } catch { return null; }
+  if (force && (!r?.best || r.best.s < 25)) { const c2 = cropFor(v, true); try { const r2 = await OCR.readRegion(v, ...c2, inBase, ['auto', 'ext'], true); if (r2?.best && (!r?.best || r2.best.s > r.best.s)) r = r2; } catch { } }
   const b = r?.best;
   if (b && b.s >= 25) { showRead(b.k); if (force || b.s >= 120 || b.k === CAM.last) accept(b.k, 'camera'); else CAM.last = b.k; }
   else { CAM.last = ''; if (!force) $('#det')?.classList.remove('on'); }
@@ -563,11 +579,26 @@ async function readPhoto() {
   const img = $('#camimg'), cam = $('#cam'); if (!img || !cam) return;
   if (!img.complete || !img.naturalWidth) await new Promise(r => { img.onload = r; img.onerror = r; });
   cam.classList.add('busy'); const bt = $('#busyt'); if (bt) bt.textContent = tr('ocrReading');
-  let r = null;
+  let r = null; const t0 = performance.now();
   try { await OCR.init(); r = await OCR.readImage(img, inBase, p => { const t = $('#busyt'); if (t) t.textContent = tr('ocrReading') + ' ' + Math.round(p * 100) + '%'; }); } catch { }
   if (S.view !== 'scan' || !cam.isConnected) return;
-  if (r?.best && r.best.s >= 25) { cam.classList.remove('busy'); accept(r.best.k, 'gallery'); }
-  else { cam.classList.remove('busy'); SFX.err(); toast(tr('ocrNone'), 'edit'); plateSheet(r?.best?.k || '', 'manual'); }
+  cam.classList.remove('busy');
+  const list = r?.all || [];
+  if (!list.length) { SFX.err(); toast(tr('ocrNone'), 'edit'); plateSheet('', 'manual'); return; }
+  drawBoxes(img, list);
+  if (list.length === 1) { accept(list[0].k, 'gallery'); return; }
+  SFX.ok(); photoSheet(list, ((performance.now() - t0) / 1000).toFixed(1));
+}
+function drawBoxes(img, list) {   // rasm ustida topilgan raqamlar ramkasi
+  const f = $('#feed'); if (!f) return; f.querySelectorAll('.pbox').forEach(e => e.remove());
+  const W = f.clientWidth, H = f.clientHeight, w = img.naturalWidth, h = img.naturalHeight, s = Math.min(W / w, H / h), ox = (W - w * s) / 2, oy = (H - h * s) / 2;
+  for (const it of list) { if (!it.box) continue; const b = document.createElement('div'); b.className = 'pbox ' + (inBase(it.k) ? 'hit' : 'miss');
+    Object.assign(b.style, { left: ox + it.box.x * s + 'px', top: oy + it.box.y * s + 'px', width: it.box.w * s + 'px', height: it.box.h * s + 'px' });
+    b.innerHTML = `<span>${esc(pretty(it.k))}</span>`; f.appendChild(b); }
+}
+function photoSheet(list, sec) {
+  const hits = list.filter(x => inBase(x.k)).length;
+  openSheet(`<h3>${esc(tr('photoFound', list.length))}</h3><p class="sp">${esc(tr('photoSub', hits, sec))}</p><div class="rows">${list.map(x => { const hit = inBase(x.k); return `<button class="row" data-a="photopick" data-k="${x.k}"><span class="tx">${plate(x.k, 's')}</span><span class="chip ${hit ? 'r' : 'g'}"><i></i>${esc(tr(hit ? 'inBaseChip' : 'notInBaseChip'))}</span><span class="go">${ic('go', 18)}</span></button>`; }).join('')}</div><button class="btn ghost" data-a="close" style="margin-top:12px">${esc(tr('close'))}</button>`);
 }
 let gInput = null;
 function pickPhoto() {
@@ -633,7 +664,7 @@ function loginAs(u) {
   u.fails = 0; S.me = u.id; S.form = {}; const d = new Date(); u.last = `${dmy(d)} ${hm(d)}`; saveAuth();
   S.lastLogin = u.login; savePrefs(); S.stack = [];
   if (u.must) { dir = 'fwd'; S.view = 'newpw'; render(); return; }
-  SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); if (!store.get('seen215', false)) setTimeout(whatsNew, 1400);
+  SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); setTimeout(() => { try { OCR.init(); } catch { } }, 200); if (!store.get('seen215', false)) setTimeout(whatsNew, 1400);
   resetIdle();
 }
 const pwOk = p => p.length >= 8 && /\d/.test(p) && /[A-Za-zА-Яа-я]/.test(p);
@@ -741,6 +772,7 @@ const A = {
   torch() { S.torch = !S.torch; SFX.tap(); if (S.cam === 'live') setTorch(S.torch).then(ok => { if (!ok && S.torch) toast(tr(CAM.track ? 'torchNo' : 'torchWait'), 'torch'); }); $('#cam')?.classList.toggle('torch', S.torch); b2('[data-a=torch]', 'aria-pressed', S.torch); $('[data-a=torch]')?.classList.remove('nudge'); const h = $('#darkhint'); if (h) h.hidden = true; },
   shoot() { shoot('camera'); },
   gallery() { SFX.tap(); pickPhoto(); },
+  photopick(b) { closeSheet(); check(b.dataset.k, 'gallery'); },
   livecam() { SFX.tap(); S.cam = 'live'; CAM.err = ''; dir = 'fade'; render(); },
   samples() { SFX.tap(); camStop(); S.cam = 'sample'; dir = 'fade'; render(); },
   addrole() { SFX.tap(); openSheet(`<h3>${esc(tr('addRole'))}</h3><form data-f="addrole" novalidate><label class="lbl" for="rn">${esc(tr('roleNameL'))}</label><input class="field" id="rn" autocomplete="off" placeholder="${esc(tr('roleNamePh'))}"><p class="err" id="rn-e"></p>

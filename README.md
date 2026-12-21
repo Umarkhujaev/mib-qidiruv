@@ -9,7 +9,7 @@
 |---|---|---|
 | Veb-sayt | https://mibqidiruv.markazcrm.uz | <img src="docs/qr/sayt.png" width="120" alt="Sayt QR"> |
 | Ilova prototipi (brauzerda) | https://mibqidiruv.markazcrm.uz/ilova/ | <img src="docs/qr/ilova.png" width="120" alt="Ilova QR"> |
-| Android ilova (APK 2.2.0, 20 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.2.0.apk<br>yoki [dist/MIB_Qidiruv_2.2.0.apk](dist/MIB_Qidiruv_2.2.0.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
+| Android ilova (APK 2.3.0, 20 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.3.0.apk<br>yoki [dist/MIB_Qidiruv_2.3.0.apk](dist/MIB_Qidiruv_2.3.0.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
 | Ochiq kod | https://github.com/Umarkhujaev/mib-qidiruv | <img src="docs/qr/github.png" width="120" alt="GitHub QR"> |
 
 <p>
@@ -19,6 +19,15 @@
 <img src="sayt/shots/rollar.jpg" width="200" alt="Rollar ekrani">
 </p>
 
+
+## 2.3.0 versiyada nima yangi (21.12.2026) — tezlik
+
+- **Galereyadagi rasm 1–3 soniyada o'qiladi.** Avval rasmdan raqam belgisiga o'xshash joylar tez topiladi, faqat o'shalar o'qiladi. Katta suratlar (12–16 MP) bir marta kichraytiriladi.
+- **Bitta rasmda bir nechta raqam.** Topilgan har bir raqam rasm ustida ramka bilan ko'rsatiladi (qizil — bazada bor, yashil — yo'q) va ro'yxat chiqadi.
+- **Jonli skaner qotmaydi.** Navbatdagi o'qish oldingisi tugagach boshlanadi; har kadrda bitta usul, usullar navbatlashadi. Kamera ustidagi og'ir effektlar o'chirildi.
+- **Ro'yxat bilan tez solishtirish.** Baza indekslanadi: 50 000 qatorli ro'yxatda ham qidiruv bir zumda; «bitta belgi farq qiladigan» raqamlar ham indeks bo'yicha topiladi.
+- **O'qish moduli login paytida oldindan yuklanadi**, skaner darhol ishga tushadi.
+- Xavfsizlik: o'xshash belgilarni (O/D, 8/B) almashtirib «Topildi» deyilmaydi — bunday raqamlar faqat «Shuni nazarda tutdingizmi?» bo'lib taklif qilinadi.
 
 ## 2.2.0 versiyada nima yangi (21.12.2026)
 

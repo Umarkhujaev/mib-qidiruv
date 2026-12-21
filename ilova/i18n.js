@@ -195,6 +195,8 @@ const T = {
   createRole: ['Rolni yaratish', 'Создать роль'], roleExists: ['Bunday nomli rol bor', 'Роль с таким названием уже есть'], roleCreated: ['Rol yaratildi va saqlandi', 'Роль создана и сохранена'],
   delRole: ['Rolni o‘chirish', 'Удалить роль'], roleDeleted: ['Rol o‘chirildi', 'Роль удалена'], roleInUse: ['Bu rolda xodimlar bor — avval ularni boshqa rolga o‘tkazing', 'В роли есть сотрудники — сначала смените им роль'],
   introBtn: ['Tizimga kirish', 'Войти в систему'], introProto: ['Prototip · rasmiy resurs emas', 'Прототип · не официальный ресурс'],
+  photoFound: ['Rasmda {0} ta raqam topildi', 'На снимке найдено номеров: {0}'], photoSub: ['Bazada borlari: {0} · {1} s da o‘qildi. Tekshirish uchun raqamni tanlang.', 'В базе: {0} · распознано за {1} с. Выберите номер для проверки.'],
+  inBaseChip: ['bazada bor', 'в базе'], notInBaseChip: ['bazada yo‘q', 'нет в базе'],
 };
 
 const GUIDE = [

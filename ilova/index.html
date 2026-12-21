@@ -282,6 +282,15 @@ nav.tabs button[aria-current]::before{content:"";position:absolute;top:-9px;left
 .tolive{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:99px;background:rgba(3,9,36,.75);backdrop-filter:blur(8px);border:1px solid rgba(63,213,255,.5);color:#dbe6ff;font-weight:800;font-size:13px;z-index:3}
 .cam.busy .tolive{opacity:0}
 .perm .chk{width:22px;height:22px;accent-color:#3D7BFF;flex:none}
+.pbox{position:absolute;border:3px solid #22d69e;border-radius:8px;box-shadow:0 0 14px rgba(34,214,158,.7);z-index:2;animation:pbIn .35s var(--ease) both}
+.pbox.hit{border-color:#ff4d5e;box-shadow:0 0 16px rgba(255,77,94,.8)}
+.pbox span{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;font:700 13px var(--plate);padding:3px 9px;border-radius:99px;background:rgba(5,7,13,.88);border:1px solid currentColor;color:#7df5c9}
+.pbox.hit span{color:#ff9aa4}
+@keyframes pbIn{from{opacity:0;transform:scale(1.4)}to{opacity:1;transform:none}}
+/* jonli kamera ustida og'ir xiralash effektlari o'chiriladi — tezroq */
+.cam.m-live .camtop .ib,.cam.m-live .offc,.cam.m-live .valid,.cam.m-live .ocrst span,.cam.m-live .det .tag{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.cam.m-live .sweep,.cam.m-live .vig{display:none}
+
 </style>
 <div id="splash"><img class="intro" src="img/intro.jpg" alt=""><div class="ibar"><i></i></div><button id="introBtn" type="button">Tizimga kirish</button><p class="proto">Prototip · rasmiy resurs emas</p><p id="spl-t" hidden></p><span id="spl-p" hidden></span></div>
 
@@ -953,6 +962,8 @@ const T = {
   createRole: ['Rolni yaratish', 'Создать роль'], roleExists: ['Bunday nomli rol bor', 'Роль с таким названием уже есть'], roleCreated: ['Rol yaratildi va saqlandi', 'Роль создана и сохранена'],
   delRole: ['Rolni o‘chirish', 'Удалить роль'], roleDeleted: ['Rol o‘chirildi', 'Роль удалена'], roleInUse: ['Bu rolda xodimlar bor — avval ularni boshqa rolga o‘tkazing', 'В роли есть сотрудники — сначала смените им роль'],
   introBtn: ['Tizimga kirish', 'Войти в систему'], introProto: ['Prototip · rasmiy resurs emas', 'Прототип · не официальный ресурс'],
+  photoFound: ['Rasmda {0} ta raqam topildi', 'На снимке найдено номеров: {0}'], photoSub: ['Bazada borlari: {0} · {1} s da o‘qildi. Tekshirish uchun raqamni tanlang.', 'В базе: {0} · распознано за {1} с. Выберите номер для проверки.'],
+  inBaseChip: ['bazada bor', 'в базе'], notInBaseChip: ['bazada yo‘q', 'нет в базе'],
 };
 
 const GUIDE = [
@@ -1042,7 +1053,7 @@ const OCR = (() => {
   const TO_D = { O: '0', Q: '0', D: '0', U: '0', C: '0', I: '1', L: '1', T: '1', J: '1', Z: '2', A: '4', S: '5', G: '6', B: '8', E: '8' };
   const TO_L = { '0': 'O', '1': 'I', '2': 'Z', '4': 'A', '5': 'S', '6': 'G', '7': 'T', '8': 'B' };
   const PAT = ['DDLDDDLL', 'DDDDDLLL'];
-  let worker = null, ready = null, busy = false;
+  let worker = null, ready = null, busy = false, lastPsm = '7';
   const base = () => new URL('ocr/', location.href).href;
 
   function init() {
@@ -1105,7 +1116,7 @@ const OCR = (() => {
   function prep(src, sx, sy, sw, sh, targetH = 110, mode = 'auto') {
     const pl = mode === 'raw' ? null : locate(src, sx, sy, sw, sh);
     if (pl) { // chapda alohida oq quti (hudud kodi) bo'lsa — qo'shib olish
-      const ext = Math.min(pl.w * 0.34, pl.x - sx);
+      const ext = Math.min(pl.w * (mode === 'ext' ? 0.46 : 0.34), pl.x - sx);
       if (ext > pl.w * 0.15) {
         const t = document.createElement('canvas'); t.width = 40; t.height = 10; const tx = t.getContext('2d', { willReadFrequently: true });
         const lum = (x0, w) => { tx.drawImage(src, x0, pl.y + pl.h * .1, w, pl.h * .8, 0, 0, 40, 10); const d = tx.getImageData(0, 0, 40, 10).data; let v = 0, hi = 0; for (let i = 0; i < d.length; i += 4) { const g = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; v += g; if (g > 150) hi++; } return [v / 400, hi / 400]; };
@@ -1193,61 +1204,99 @@ const OCR = (() => {
         }
       }
     }
+    // Diqqat: o'xshash belgilarni almashtirib bazadan «topish» qilinmaydi — bu boshqa mashinani qidiruvdagi deb ko'rsatishi mumkin.
+    // Bunday raqamlar natija ekranida «Shuni nazarda tutdingizmi?» bo'lib, ijrochi tasdig'i bilan taklif qilinadi.
     return [...seen.entries()].sort((a, b) => b[1] - a[1]).map(([k, s]) => ({ k, s }));
   }
 
   async function readCanvas(cv, psm = '7') {
     const w = await init();
-    await w.setParameters({ tessedit_pageseg_mode: psm });
-    const r = await w.recognize(cv);
+    if (lastPsm !== psm) { await w.setParameters({ tessedit_pageseg_mode: psm }); lastPsm = psm; }
+    const r = await w.recognize(cv, {}, { text: true, blocks: false, layoutBlocks: false, hocr: false, tsv: false, box: false, unlv: false, osd: false, pdf: false, imageColor: false, imageGrey: false, imageBinary: false, debug: false });
     return { text: r.data.text || '', conf: r.data.confidence || 0 };
   }
 
   /* Kameradan yoki rasmdan belgilangan sohani o'qish: bir nechta usul, birinchi to'g'ri natijada to'xtaydi */
-  async function readRegion(src, sx, sy, sw, sh, inBase) {
-    if (busy) return null; busy = true;
+  async function readRegion(src, sx, sy, sw, sh, inBase, modes = ['auto', 'ext', 'raw'], wait = false) {
+    if (busy && !wait) return null;
+    while (busy) await new Promise(r => setTimeout(r, 30));
+    busy = true;
     try {
       const tries = []; let cand = [];
-      const good = c => c.length && c[0].s >= 25;
-      for (const mode of ['auto', 'ext', 'raw']) {
-        const cv = prep(src, sx, sy, sw, sh, 110, mode);
+      for (const mode of modes) {
+        const cv = prep(src, sx, sy, sw, sh, 100, mode);
         const r = await readCanvas(cv, '7'); tries.push(r.text);
         cand = candidates(tries.join('\n'), inBase);
-        if (good(cand)) break;
-        if (mode === 'auto' && !cv.found) { /* belgi topilmadi */ }
+        if (cand.length && cand[0].s >= 25) break;
       }
       return { best: cand[0] || null, all: cand.slice(0, 4), raw: tries.map(t => t.trim()).join(' | ') };
     } finally { busy = false; }
   }
 
-  /* Galereyadagi butun rasm: plitkalar bo'yicha qidirish */
-  async function readImage(img, inBase, onStep) {
-    const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
-    const all = new Map(); let raw = [];
-    const push = (res) => { if (!res) return; raw.push(res.raw); for (const c of res.all) if (!all.has(c.k) || all.get(c.k) < c.s) all.set(c.k, c.s); };
-    const ar = 4.5;
-    const scales = [0.5, 0.36, 0.26, 0.18];
-    let step = 0, total = 0; const plan = [];
-    for (const s of scales) {
-      const bw = W * s, bh = Math.min(H, bw / ar * 1.6);
-      const nx = Math.max(1, Math.ceil((W - bw) / (bw * .5)) + 1), ny = Math.max(1, Math.ceil((H - bh) / (bh * .5)) + 1);
-      for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) plan.push([Math.min(W - bw, ix * bw * .5), Math.min(H - bh, iy * bh * .5), bw, bh]);
+  /* Rasmdan raqam belgisiga o'xshash joylarni tez topish (OCR'dan oldin): zich tik qirralar polosasi */
+  function findPlates(src, max = 10) {
+    const SW = src.width || src.naturalWidth, SH = src.height || src.naturalHeight;
+    const sc = Math.min(1, 900 / Math.max(SW, SH)), W = Math.max(40, Math.round(SW * sc)), H = Math.max(40, Math.round(SH * sc));
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H).data, n = W * H, g = new Int16Array(n);
+    for (let i = 0; i < n; i++) g[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 151 + d[i * 4 + 2] * 28) >> 8;
+    const E = new Uint8Array(n);
+    for (let y = 0; y < H; y++) for (let xx = 1; xx < W; xx++) { const i = y * W + xx; if (Math.abs(g[i] - g[i - 1]) > 34) E[i] = 1; }
+    const r = Math.max(3, Math.round(W / 90)), D = new Uint8Array(n), pre = new Int32Array(W + 1);
+    for (let y = 0; y < H; y++) {
+      pre[0] = 0; for (let xx = 0; xx < W; xx++) pre[xx + 1] = pre[xx] + E[y * W + xx];
+      for (let xx = 0; xx < W; xx++) { const a = Math.max(0, xx - r), b = Math.min(W, xx + r + 1); if (pre[b] - pre[a] >= 3) D[y * W + xx] = 1; }
     }
-    // markazga yaqin sohalar oldin
-    plan.sort((a, b) => Math.hypot(a[0] + a[2] / 2 - W / 2, a[1] + a[3] / 2 - H * .6) / a[2] - Math.hypot(b[0] + b[2] / 2 - W / 2, b[1] + b[3] / 2 - H * .6) / b[2]);
-    total = Math.min(plan.length, 40);
-    for (const [x, y, w, h] of plan.slice(0, total)) {
-      step++; onStep?.(step / total);
-      push(await readRegion(img, x, y, w, h, inBase));
-      const top = [...all.entries()].sort((a, b) => b[1] - a[1])[0];
-      if (top && top[1] >= 120) break;      // bazadagi raqam topildi
-      if (top && top[1] >= 28 && step >= 10) break;
+    const lab = new Int32Array(n).fill(-1), st = [], out = [];
+    for (let i = 0; i < n; i++) {
+      if (!D[i] || lab[i] >= 0) continue;
+      let minx = W, maxx = 0, miny = H, maxy = 0, cnt = 0; st.push(i); lab[i] = 1;
+      while (st.length) { const j = st.pop(), jx = j % W, jy = (j / W) | 0; cnt++; if (jx < minx) minx = jx; if (jx > maxx) maxx = jx; if (jy < miny) miny = jy; if (jy > maxy) maxy = jy;
+        if (jx > 0 && D[j - 1] && lab[j - 1] < 0) { lab[j - 1] = 1; st.push(j - 1); } if (jx < W - 1 && D[j + 1] && lab[j + 1] < 0) { lab[j + 1] = 1; st.push(j + 1); }
+        if (jy > 0 && D[j - W] && lab[j - W] < 0) { lab[j - W] = 1; st.push(j - W); } if (jy < H - 1 && D[j + W] && lab[j + W] < 0) { lab[j + W] = 1; st.push(j + W); } }
+      const bw = maxx - minx + 1, bh = maxy - miny + 1, ar = bw / bh, fill = cnt / (bw * bh);
+      if (ar < 2 || ar > 10 || bh < 5 || bh > H * .22 || bw < W * .035 || bw > W * .85 || fill < .4) continue;
+      let e = 0; for (let y = miny; y <= maxy; y++) for (let xx = minx; xx <= maxx; xx++) e += E[y * W + xx];
+      const dens = e / (bw * bh); if (dens < .07 || dens > .6) continue;
+      const score = dens * fill * Math.min(1, bw / (W * .08)) / (1 + Math.abs(Math.log(ar / 4.6)));
+      out.push({ x: minx / sc, y: miny / sc, w: bw / sc, h: bh / sc, score });
     }
-    const list = [...all.entries()].sort((a, b) => b[1] - a[1]).map(([k, s]) => ({ k, s }));
-    return { best: list[0] || null, all: list.slice(0, 4), raw: raw.join(' | ') };
+    out.sort((a, b) => b.score - a.score);
+    const keep = [];
+    for (const o of out) { if (keep.some(k => !(o.x > k.x + k.w || o.x + o.w < k.x || o.y > k.y + k.h || o.y + o.h < k.y))) continue; keep.push(o); if (keep.length >= max) break; }
+    return keep;
   }
 
-  return { init, readRegion, readImage, candidates, prep, locate, get busy() { return busy; } };
+  /* Galereyadagi rasm: avval belgilarni topamiz, faqat o'sha joylarni o'qiymiz. Bir rasmda bir nechta raqam bo'lishi mumkin. */
+  async function readImage(img, inBase, onStep) {
+    const SW = img.naturalWidth || img.width, SH = img.naturalHeight || img.height;
+    const sc = Math.min(1, 1800 / Math.max(SW, SH));
+    const cv = document.createElement('canvas'); cv.width = Math.round(SW * sc); cv.height = Math.round(SH * sc);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);   // katta suratni bir marta kichraytiramiz
+    const W = cv.width, H = cv.height, found = new Map(), raw = [];
+    const add = (res, box) => { if (!res) return; raw.push(res.raw); const b = res.best; if (b && b.s >= 25) { const o = found.get(b.k); if (!o || o.s < b.s) found.set(b.k, { k: b.k, s: b.s, box: { x: box[0] / sc, y: box[1] / sc, w: box[2] / sc, h: box[3] / sc } }); } };
+    const plates = findPlates(cv, 10), boxes = plates.map(p => { const mx = p.w * .18, my = p.h * .9; const x = Math.max(0, p.x - mx), y = Math.max(0, p.y - my); return [x, y, Math.min(W - x, p.w + mx * 2), Math.min(H - y, p.h + my * 2)]; });
+    let step = 0; const total = boxes.length || 1;
+    for (let i = 0; i < boxes.length; i++) {
+      step++; onStep?.(step / (total + 1)); const p = plates[i], b = boxes[i];
+      const tight = [Math.max(0, p.x - p.w * .1), Math.max(0, p.y - p.h * .5), Math.min(W, p.w * 1.2), Math.min(H, p.h * 2)];
+      let r = await readRegion(cv, ...tight, inBase, ['raw'], true);
+      if (!r?.best || r.best.s < 25) r = await readRegion(cv, ...b, inBase, ['auto', 'ext'], true);
+      add(r, b);
+    }
+    if (!found.size) { // zaxira: kattaroq plitkalar (tez, cheklangan)
+      const plan = []; for (const f of [0.5, 0.34]) { const bw = W * f, bh = Math.min(H, bw / 2.6); for (let y = H * .25; y + bh <= H; y += bh * .6) for (let x = 0; x + bw <= W + 1; x += bw * .5) plan.push([Math.min(x, W - bw), y, bw, bh]); }
+      plan.sort((a, b) => Math.hypot(a[0] + a[2] / 2 - W / 2, a[1] + a[3] / 2 - H * .6) - Math.hypot(b[0] + b[2] / 2 - W / 2, b[1] + b[3] / 2 - H * .6));
+      const lim = Math.min(plan.length, 12);
+      for (let i = 0; i < lim; i++) { onStep?.((total + i / lim) / (total + 1)); add(await readRegion(cv, ...plan[i], inBase, ['auto', 'ext'], true), plan[i]); if (found.size) break; }
+    }
+    onStep?.(1);
+    const list = [...found.values()].sort((a, b) => b.s - a.s);
+    return { best: list[0] || null, all: list, raw: raw.join(' | ') };
+  }
+
+  return { init, readRegion, readImage, findPlates, candidates, prep, locate, get busy() { return busy; } };
 })();
 
 </script>
@@ -1396,12 +1445,20 @@ const plate = (k, cls = '') => { const [a, b] = fmt(k); return `<span class="pl 
 const isPlate = k => /^\d{2}[A-Z]\d{3}[A-Z]{2}$|^\d{5}[A-Z]{3}$/.test(k);
 const baseOk = () => S.base.rows.length > 0;
 const expired = () => iso(new Date()) > S.base.until;
-const findRecs = k => S.base.rows.filter(r => key(r[S.base.pc]) === k);
+let IDX = null;   // raqam -> yozuvlar (tez qidirish uchun indeks)
+function baseIdx() {
+  const b = S.base, sig = b.rows.length + '|' + b.pc + '|' + b.file + '|' + b.loaded;
+  if (IDX && IDX.sig === sig && IDX.rows === b.rows) return IDX.m;
+  const m = new Map(); for (const r of b.rows) { const k = key(r[b.pc]); if (!k) continue; const a = m.get(k); a ? a.push(r) : m.set(k, [r]); }
+  IDX = { sig, rows: b.rows, m }; return m;
+}
+const findRecs = k => baseIdx().get(k) || [];
 const inBase = k => findRecs(k).length > 0;
-function near(k) {
-  const out = new Set();
-  for (const r of S.base.rows) { const x = key(r[S.base.pc]); if (x.length !== k.length || x === k) continue; let d = 0; for (let i = 0; i < k.length && d < 2; i++) if (x[i] !== k[i]) d++; if (d === 1) out.add(x); }
-  return [...out].slice(0, 4);
+const NEAR_CH = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function near(k) {   // bitta belgi farq qiladigan raqamlar — indeks bo'yicha, ro'yxat katta bo'lsa ham tez
+  const m = baseIdx(), out = [];
+  for (let i = 0; i < k.length && out.length < 4; i++) for (const c of NEAR_CH) { if (c === k[i]) continue; const v = k.slice(0, i) + c + k.slice(i + 1); if (m.has(v)) { out.push(v); if (out.length >= 4) break; } }
+  return out;
 }
 function cellTxt(col, v) {
   if (v == null || v === '') return '';
@@ -1650,7 +1707,7 @@ function render() {
   view.scrollTop = 0;
   view.style.paddingBottom = S.view === 'scan' ? '0' : '';
   nav.hidden = !v.tab;
-  app.dataset.v = S.view; app.dataset.season = season(); FX.set(season(), ['login', 'lang', 'newpw', 'splash', 'scan'].includes(S.view) && !(S.view === 'scan' && !baseOk())); FX.clip(S.view === 'scan' ? $('#cam') : null);
+  app.dataset.v = S.view; app.dataset.season = season(); FX.set(season(), ['login', 'lang', 'newpw', 'splash'].includes(S.view) || (S.view === 'scan' && baseOk() && S.cam === 'sample')); FX.clip(S.view === 'scan' ? $('#cam') : null);
   if (v.tab) { nav.innerHTML = '<span class="ind"></span>' + TABS.filter(t => t[3]()).map(([t, i, l]) => `<button data-a="tab" data-t="${t}" ${S.view === t ? 'aria-current="page"' : ''}>${ic(i, 23)}${esc(tr(l))}</button>`).join(''); moveInd(); }
   after();
   snap();
@@ -1756,7 +1813,7 @@ app.addEventListener('pointerdown', e => {
 let detT;
 /* --- haqiqiy kamera + qurilmadagi OCR --- */
 const CAM = { stream: null, track: null, loop: 0, lum: 0, last: '', err: '' };
-function camStop() { clearInterval(CAM.loop); CAM.loop = 0; clearInterval(CAM.lum); CAM.lum = 0; if (CAM.stream) { CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; CAM.track = null; } }
+function camStop() { CAM.loop = 0; clearInterval(CAM.lum); CAM.lum = 0; if (CAM.stream) { CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; CAM.track = null; } }
 function camFail(k) {
   CAM.err = k; const e = $('#camerr'); if (!e) return;
   e.querySelector('b').textContent = tr(k); e.querySelector('p').textContent = tr(k + 'Sub'); e.hidden = false; $('#cam')?.classList.add('noc');
@@ -1776,7 +1833,7 @@ async function camStart() {
   $('#cam')?.classList.add('ready');
   if (S.torch) setTorch(true).then(ok => { if (!ok) { S.torch = false; $('#cam')?.classList.remove('torch'); b2('[data-a=torch]', 'aria-pressed', false); } });
   ocrState('loading'); OCR.init().then(() => ocrState('ready')).catch(() => ocrState('fail'));
-  clearInterval(CAM.loop); CAM.loop = setInterval(() => autoRead(false), 450);
+  CAM.loop = (CAM.loop || 0) + 1; liveLoop(CAM.loop);
   clearInterval(CAM.lum); CAM.lum = setInterval(() => lowLightOf($('#vid')), 2500); setTimeout(() => lowLightOf($('#vid')), 900);
 }
 function lumOf(el) { try { const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(el, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; return s / (d.length / 4); } catch { return 255; } }
@@ -1801,13 +1858,21 @@ function accept(k, via) {
   showRead(k); cam.classList.add('busy', 'found-plate'); SFX.shutter(); buzz(20);
   setTimeout(() => { if (S.view === 'scan' && cam.isConnected) check(k, via); }, 650);
 }
+async function liveLoop(id) {   // navbatdagi o'qish faqat oldingisi tugagach boshlanadi — telefon qotmaydi
+  while (CAM.loop === id && S.view === 'scan' && S.cam === 'live') {
+    const t0 = performance.now(); await autoRead(false);
+    const spent = performance.now() - t0; await new Promise(r => setTimeout(r, Math.max(120, Math.min(600, spent * .6))));
+  }
+}
+let tick = 0;
 async function autoRead(force) {
   const v = $('#vid'), cam = $('#cam');
   if (!v || !v.videoWidth || S.view !== 'scan' || document.hidden || !cam || cam.classList.contains('busy') || !$('#ocrst') || $('#ocrst').dataset.s !== 'ready') return null;
   if (OCR.busy) { if (!force) return null; while (OCR.busy) await new Promise(r => setTimeout(r, 60)); }
   const c = cropFor(v, false); if (!c) return null;
-  let r = null; try { r = await OCR.readRegion(v, ...c, inBase); } catch { return null; }
-  if (force && (!r?.best || r.best.s < 25)) { const c2 = cropFor(v, true); try { const r2 = await OCR.readRegion(v, ...c2, inBase); if (r2?.best && (!r?.best || r2.best.s > r.best.s)) r = r2; } catch { } }
+  tick++; const modes = force ? ['auto', 'ext', 'raw'] : [tick % 3 === 2 ? 'ext' : 'auto'];
+  let r = null; try { r = await OCR.readRegion(v, ...c, inBase, modes, force); } catch { return null; }
+  if (force && (!r?.best || r.best.s < 25)) { const c2 = cropFor(v, true); try { const r2 = await OCR.readRegion(v, ...c2, inBase, ['auto', 'ext'], true); if (r2?.best && (!r?.best || r2.best.s > r.best.s)) r = r2; } catch { } }
   const b = r?.best;
   if (b && b.s >= 25) { showRead(b.k); if (force || b.s >= 120 || b.k === CAM.last) accept(b.k, 'camera'); else CAM.last = b.k; }
   else { CAM.last = ''; if (!force) $('#det')?.classList.remove('on'); }
@@ -1817,11 +1882,26 @@ async function readPhoto() {
   const img = $('#camimg'), cam = $('#cam'); if (!img || !cam) return;
   if (!img.complete || !img.naturalWidth) await new Promise(r => { img.onload = r; img.onerror = r; });
   cam.classList.add('busy'); const bt = $('#busyt'); if (bt) bt.textContent = tr('ocrReading');
-  let r = null;
+  let r = null; const t0 = performance.now();
   try { await OCR.init(); r = await OCR.readImage(img, inBase, p => { const t = $('#busyt'); if (t) t.textContent = tr('ocrReading') + ' ' + Math.round(p * 100) + '%'; }); } catch { }
   if (S.view !== 'scan' || !cam.isConnected) return;
-  if (r?.best && r.best.s >= 25) { cam.classList.remove('busy'); accept(r.best.k, 'gallery'); }
-  else { cam.classList.remove('busy'); SFX.err(); toast(tr('ocrNone'), 'edit'); plateSheet(r?.best?.k || '', 'manual'); }
+  cam.classList.remove('busy');
+  const list = r?.all || [];
+  if (!list.length) { SFX.err(); toast(tr('ocrNone'), 'edit'); plateSheet('', 'manual'); return; }
+  drawBoxes(img, list);
+  if (list.length === 1) { accept(list[0].k, 'gallery'); return; }
+  SFX.ok(); photoSheet(list, ((performance.now() - t0) / 1000).toFixed(1));
+}
+function drawBoxes(img, list) {   // rasm ustida topilgan raqamlar ramkasi
+  const f = $('#feed'); if (!f) return; f.querySelectorAll('.pbox').forEach(e => e.remove());
+  const W = f.clientWidth, H = f.clientHeight, w = img.naturalWidth, h = img.naturalHeight, s = Math.min(W / w, H / h), ox = (W - w * s) / 2, oy = (H - h * s) / 2;
+  for (const it of list) { if (!it.box) continue; const b = document.createElement('div'); b.className = 'pbox ' + (inBase(it.k) ? 'hit' : 'miss');
+    Object.assign(b.style, { left: ox + it.box.x * s + 'px', top: oy + it.box.y * s + 'px', width: it.box.w * s + 'px', height: it.box.h * s + 'px' });
+    b.innerHTML = `<span>${esc(pretty(it.k))}</span>`; f.appendChild(b); }
+}
+function photoSheet(list, sec) {
+  const hits = list.filter(x => inBase(x.k)).length;
+  openSheet(`<h3>${esc(tr('photoFound', list.length))}</h3><p class="sp">${esc(tr('photoSub', hits, sec))}</p><div class="rows">${list.map(x => { const hit = inBase(x.k); return `<button class="row" data-a="photopick" data-k="${x.k}"><span class="tx">${plate(x.k, 's')}</span><span class="chip ${hit ? 'r' : 'g'}"><i></i>${esc(tr(hit ? 'inBaseChip' : 'notInBaseChip'))}</span><span class="go">${ic('go', 18)}</span></button>`; }).join('')}</div><button class="btn ghost" data-a="close" style="margin-top:12px">${esc(tr('close'))}</button>`);
 }
 let gInput = null;
 function pickPhoto() {
@@ -1887,7 +1967,7 @@ function loginAs(u) {
   u.fails = 0; S.me = u.id; S.form = {}; const d = new Date(); u.last = `${dmy(d)} ${hm(d)}`; saveAuth();
   S.lastLogin = u.login; savePrefs(); S.stack = [];
   if (u.must) { dir = 'fwd'; S.view = 'newpw'; render(); return; }
-  SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); if (!store.get('seen215', false)) setTimeout(whatsNew, 1400);
+  SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); setTimeout(() => { try { OCR.init(); } catch { } }, 200); if (!store.get('seen215', false)) setTimeout(whatsNew, 1400);
   resetIdle();
 }
 const pwOk = p => p.length >= 8 && /\d/.test(p) && /[A-Za-zА-Яа-я]/.test(p);
@@ -1995,6 +2075,7 @@ const A = {
   torch() { S.torch = !S.torch; SFX.tap(); if (S.cam === 'live') setTorch(S.torch).then(ok => { if (!ok && S.torch) toast(tr(CAM.track ? 'torchNo' : 'torchWait'), 'torch'); }); $('#cam')?.classList.toggle('torch', S.torch); b2('[data-a=torch]', 'aria-pressed', S.torch); $('[data-a=torch]')?.classList.remove('nudge'); const h = $('#darkhint'); if (h) h.hidden = true; },
   shoot() { shoot('camera'); },
   gallery() { SFX.tap(); pickPhoto(); },
+  photopick(b) { closeSheet(); check(b.dataset.k, 'gallery'); },
   livecam() { SFX.tap(); S.cam = 'live'; CAM.err = ''; dir = 'fade'; render(); },
   samples() { SFX.tap(); camStop(); S.cam = 'sample'; dir = 'fade'; render(); },
   addrole() { SFX.tap(); openSheet(`<h3>${esc(tr('addRole'))}</h3><form data-f="addrole" novalidate><label class="lbl" for="rn">${esc(tr('roleNameL'))}</label><input class="field" id="rn" autocomplete="off" placeholder="${esc(tr('roleNamePh'))}"><p class="err" id="rn-e"></p>
