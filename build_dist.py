@@ -24,7 +24,7 @@ def app_assets(out):
     css = open(J('android', 'fonts', 'fonts.css'), encoding='utf-8').read()
     s = re.sub(r'<link rel="preconnect"[^>]*>\s*', '', s)
     s = re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com[^>]*>', '<style>' + css + '</style>', s)
-    s = s.replace('Bu brauzerdagi demo:', 'Bu namoyish ilovasi:').replace('Это демо в браузере:', 'Это демо-приложение:')
+    s = s.replace('Prototip: kamera', 'Namoyish ilovasi: kamera').replace('Прототип: камера', 'Демо-приложение: камера')
     s = s.replace('</style>', '.homebar{display:none!important}</style>', 1)
     assert 'googleapis' not in s
     open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(s)
@@ -32,6 +32,7 @@ def app_assets(out):
     copy_tree(J('ilova', 'img'), os.path.join(out, 'img'))
     copy_tree(J('ilova', 'videos'), os.path.join(out, 'videos'))
     copy_tree(J('android', 'fonts'), os.path.join(out, 'fonts'))
+    copy_tree(J('ilova', 'ocr'), os.path.join(out, 'ocr'))
     os.remove(os.path.join(out, 'img', 'cars.json'))
 
 def dist():
@@ -50,8 +51,9 @@ def dist():
     a = open(J('ilova', 'index.html'), encoding='utf-8').read().replace('videos/${g.v}', '../videos/${g.v}')
     open(J('dist', 'ilova', 'index.html'), 'w', encoding='utf-8').write(a)
     shutil.copy(J('ilova', 'xlsx.full.min.js'), J('dist', 'ilova'))
+    copy_tree(J('ilova', 'ocr'), J('dist', 'ilova', 'ocr'))
     for f in os.listdir(J('ilova', 'img')):
-        if f.endswith('.jpg'):
+        if f.endswith(('.jpg', '.png')):
             shutil.copy(J('ilova', 'img', f), J('dist', 'ilova', 'img'))
     open(J('dist', '.htaccess'), 'w').write('Options -Indexes\nAddType application/vnd.android.package-archive .apk\n')
     print('dist/ tayyor')

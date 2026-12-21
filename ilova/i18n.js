@@ -139,7 +139,7 @@ const T = {
   changePw: ['Parolni almashtirish', 'Сменить пароль'], curPw: ['Joriy parol', 'Текущий пароль'], curPwWrong: ['Joriy parol noto‘g‘ri', 'Неверный текущий пароль'],
   about: ['Ilova haqida', 'О приложении'], aboutSub: ['Versiya 2.1.0 (214)', 'Версия 2.1.0 (214)'],
   aboutText: ['Davlat raqamini kamera bilan o‘qiydi va qidiruv bazasi bilan qurilmaning o‘zida solishtiradi. Internet kerak emas, baza shifrlangan, har bir tekshiruv jurnalga yoziladi.', 'Считывает госномер камерой и сверяет с базой розыска прямо на устройстве. Интернет не нужен, база зашифрована, каждая проверка записывается в журнал.'],
-  demoNote: ['Bu brauzerdagi demo: kamera o‘rnida namuna kadrlar, baza va ismlar to‘qima.', 'Это демо в браузере: вместо камеры примеры кадров, база и имена вымышлены.'],
+  demoNote: ['Prototip: kamera va raqamni o‘qish qurilmaning o‘zida, internetsiz ishlaydi. Baza va ismlar namuna.', 'Прототип: камера и распознавание номера работают на устройстве, без интернета. База и имена — примеры.'],
   logout: ['Chiqish', 'Выйти'], lock: ['Qulflash', 'Заблокировать'],
   welcome: ['Xush kelibsiz, {0}', 'Добро пожаловать, {0}'],
   loggedOut: ['Tizimdan chiqdingiz', 'Вы вышли из системы'], lockedMsg: ['Ilova qulflandi', 'Приложение заблокировано'],
@@ -183,6 +183,18 @@ const T = {
   n5: ['Internetsiz', 'Без интернета'], n5d: ['Baza qurilmada saqlanadi, tekshiruv tarmoqsiz ishlaydi.', 'База хранится на устройстве, проверка работает без сети.'],
 
 
+  manualShort: ['Qo‘lda kiritish', 'Ввести вручную'], useSamples: ['Namuna kadrlar bilan ko‘rish', 'Посмотреть на примерах'],
+  backToCam: ['Kameraga qaytish', 'Вернуться к камере'],
+  ocrLoading: ['Raqam o‘qish moduli yuklanmoqda…', 'Загружается модуль распознавания…'], ocrReady: ['Raqamni ramkaga joylang — avtomatik o‘qiladi', 'Поместите номер в рамку — распознаётся автоматически'],
+  ocrFail: ['O‘qish moduli ishga tushmadi — raqamni qo‘lda kiriting', 'Модуль распознавания не запустился — введите номер вручную'],
+  ocrReading: ['Rasm tahlil qilinmoqda', 'Анализ снимка'], ocrNone: ['Raqam aniq o‘qilmadi — tekshirib, qo‘lda kiriting', 'Номер не распознан — проверьте и введите вручную'],
+  camNo: ['Kamera ochilmadi', 'Камера недоступна'], camNoSub: ['Bu qurilmada kamera topilmadi yoki band. Rasmni galereyadan tanlang yoki raqamni qo‘lda kiriting.', 'Камера не найдена или занята. Выберите снимок из галереи или введите номер вручную.'],
+  camDenied: ['Kameraga ruxsat berilmagan', 'Нет доступа к камере'], camDeniedSub: ['Telefon sozlamalarida ilovaga «Kamera» ruxsatini bering va qayta oching.', 'Разрешите приложению доступ к камере в настройках телефона и откройте снова.'],
+  torchNo: ['Bu kamerada chiroqni boshqarib bo‘lmadi', 'Фонарик этой камеры недоступен'], torchWait: ['Avval kamera ochilsin', 'Сначала дождитесь камеры'],
+  addRole: ['Yangi rol qo‘shish', 'Добавить роль'], roleNameL: ['Rol nomi', 'Название роли'], roleNamePh: ['Masalan: Navbatchi inspektor', 'Например: Дежурный инспектор'],
+  createRole: ['Rolni yaratish', 'Создать роль'], roleExists: ['Bunday nomli rol bor', 'Роль с таким названием уже есть'], roleCreated: ['Rol yaratildi va saqlandi', 'Роль создана и сохранена'],
+  delRole: ['Rolni o‘chirish', 'Удалить роль'], roleDeleted: ['Rol o‘chirildi', 'Роль удалена'], roleInUse: ['Bu rolda xodimlar bor — avval ularni boshqa rolga o‘tkazing', 'В роли есть сотрудники — сначала смените им роль'],
+  introBtn: ['Tizimga kirish', 'Войти в систему'], introProto: ['Prototip · rasmiy resurs emas', 'Прототип · не официальный ресурс'],
 };
 
 const GUIDE = [

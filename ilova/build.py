@@ -9,6 +9,7 @@ cars=json.load(open(d + 'img/cars.json'))
 s=s.replace('/*CARS*/[]',json.dumps(cars,ensure_ascii=False))
 import base64
 s=s.replace('/*B64*/',base64.b64encode(open(d + 'baza.xlsx','rb').read()).decode())
+s=s.replace('<script src="ocr.js"></script>','<script>\n'+open(d + 'ocr.js',encoding='utf-8').read()+'\n</script>')
 s=s.replace('<script src="app.js"></script>','<script>\n'+open(d + 'app.js',encoding='utf-8').read()+'\n</script>')
 open(d + 'index.html', 'w', encoding='utf-8').write(s)
 print('ilova/index.html:', len(s), 'bayt')

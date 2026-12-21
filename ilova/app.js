@@ -80,7 +80,35 @@ const USERS0 = [
   { id: 3, login: 'ijrochi', name: 'To‘xtasinov Jasur Ilhomovich', title: 'Davlat ijrochisi', dept: 'Namangan sh. bo‘limi', role: 'officer', until: '2027-06-30', status: 'active', must: false, last: null, fails: 0, c: 2 },
   { id: 4, login: 'tekshiruv', name: 'Rahimov Bekzod Olimovich', title: 'Stajyor', dept: 'Pop t. bo‘limi', role: 'viewer', until: '2027-03-31', status: 'active', must: false, last: null, fails: 0, c: 3 }
 ];
-const PW = Object.assign({}, DEMO_PW);   // parollar faqat xotirada, saqlanmaydi
+let PW = {};   // login -> { s: tuz, h: PBKDF2-SHA256 xesh }; ochiq parol hech qayerda saqlanmaydi
+/* --- parol xeshi (qurilmada) --- */
+function sha256hex(str) { // zaxira: WebCrypto bo'lmasa
+  const K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+  const b = new TextEncoder().encode(str), l = b.length, n = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(n); m.set(b); m[l] = 0x80;
+  const dv = new DataView(m.buffer); dv.setUint32(n - 4, l * 8); let H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]; const w = new Uint32Array(64);
+  const r = (x, k) => (x >>> k) | (x << (32 - k));
+  for (let o = 0; o < n; o += 64) { for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4); for (let i = 16; i < 64; i++) { const s0 = r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0; }
+    let [a, bb, c, d, e, f, g, h] = H; for (let i = 0; i < 64; i++) { const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0; h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0; }
+    H = H.map((x, i) => (x + [a, bb, c, d, e, f, g, h][i]) | 0); }
+  return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+async function pwHash(p, salt) {
+  try { if (crypto?.subtle) { const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(p), 'PBKDF2', false, ['deriveBits']); const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode(salt), iterations: 60000 }, k, 256); return 'p2$' + [...new Uint8Array(bits)].map(x => x.toString(16).padStart(2, '0')).join(''); } } catch { }
+  let h = p + salt; for (let i = 0; i < 3000; i++) h = sha256hex(h + salt); return 's2$' + h;
+}
+const newSalt = () => { const a = new Uint8Array(16); (crypto?.getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => a[i] = Math.random() * 256)); return [...a].map(x => x.toString(16).padStart(2, '0')).join(''); };
+async function setPw(login, p) { const s = newSalt(); PW[login] = { s, h: await pwHash(p, s) }; saveAuth(); }
+async function checkPw(login, p) { const r = PW[login]; if (!r || !r.h) return false; return (await pwHash(p, r.s)) === r.h; }
+/* --- foydalanuvchilar, rollar, sozlamalar va jurnal qurilmada saqlanadi --- */
+let saveT;
+function saveAuth() { clearTimeout(saveT); saveT = setTimeout(() => store.set('auth', { v: 1, users: S.users, roles: S.roles, nextId: S.nextId, cfg: S.cfg, pw: PW }), 120); }
+function saveWork() { store.set('work', { log: S.log, acts: S.acts }); }
+async function loadAuth() {
+  const a = store.get('auth', null);
+  if (a && Array.isArray(a.users) && a.users.length && a.pw) { S.users = a.users; S.roles = a.roles || S.roles; S.nextId = a.nextId || S.nextId; S.cfg = Object.assign(S.cfg, a.cfg || {}); PW = a.pw; }
+  else { PW = {}; for (const [lg, p] of Object.entries(DEMO_PW)) { const s = newSalt(); PW[lg] = { s, h: await pwHash(p, s) }; } saveAuth(); }
+  const w = store.get('work', null); if (w) { if (Array.isArray(w.log)) S.log = w.log; if (Array.isArray(w.acts)) S.acts = w.acts; }
+}
 
 const prefs = store.get('prefs', {});
 const S = {
@@ -89,14 +117,14 @@ const S = {
   roles: ROLES0.map(r => ({ ...r, perms: r.perms.slice() })), users: USERS0.map(u => ({ ...u })), nextId: 5,
   base: { cols: [], rows: [], pc: 0, file: '', loaded: '', by: '', until: addDays(30) },
   log: [], cfg: { autolock: 5, attempts: 5, org: '', logo: '' },
-  car: 0, torch: false, res: null, gt: 0, uid: 0, rid: '', jf: 'all', uq: '', imp: null, form: {}
+  car: 0, cam: 'live', photo: '', torch: false, res: null, gt: 0, uid: 0, rid: '', jf: 'all', uq: '', imp: null, form: {}
 };
 
 const user = id => S.users.find(u => u.id === id);
 const me = () => user(S.me);
 const roleOf = u => S.roles.find(r => r.id === u?.role);
 const can = p => !!roleOf(me())?.perms.includes(p);
-const roleName = id => tr('r_' + id);
+const roleName = id => { const r = S.roles.find(x => x.id === id); return r?.name || tr('r_' + id); };
 const initials = n => n.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const ustat = u => u.status === 'blocked' ? 'blocked' : u.until < iso(new Date()) ? 'expired' : u.must ? 'pending' : 'active';
 const statChip = u => ({ active: `<span class="chip g"><i></i>${tr('active')}</span>`, blocked: `<span class="chip r"><i></i>${tr('blockedS')}</span>`, expired: `<span class="chip y"><i></i>${tr('expiredS')}</span>`, pending: `<span class="chip b"><i></i>${tr('pending')}</span>` }[ustat(u)]);
@@ -115,6 +143,7 @@ const isPlate = k => /^\d{2}[A-Z]\d{3}[A-Z]{2}$|^\d{5}[A-Z]{3}$/.test(k);
 const baseOk = () => S.base.rows.length > 0;
 const expired = () => iso(new Date()) > S.base.until;
 const findRecs = k => S.base.rows.filter(r => key(r[S.base.pc]) === k);
+const inBase = k => findRecs(k).length > 0;
 function near(k) {
   const out = new Set();
   for (const r of S.base.rows) { const x = key(r[S.base.pc]); if (x.length !== k.length || x === k) continue; let d = 0; for (let i = 0; i < k.length && d < 2; i++) if (x[i] !== k[i]) d++; if (d === 1) out.add(x); }
@@ -127,7 +156,7 @@ function cellTxt(col, v) {
 }
 
 /* ---------- Ko‘rinishlar ---------- */
-const mark = (s = 22) => `<span class="mark">${S.cfg.logo ? `<img src="${S.cfg.logo}" alt="${esc(tr('orgLogo'))}">` : `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" fill="none" stroke="#3FD5FF" stroke-width="2" stroke-linecap="round"/><rect x="6.5" y="9.5" width="11" height="5" rx="1.2" fill="#F2F6FF"/></svg>`}</span>`;
+const mark = (s = 22) => `<span class="mark">${S.cfg.logo ? `<img src="${S.cfg.logo}" alt="${esc(tr('orgLogo'))}">` : `<img class="appic" src="img/icon.png" alt="">`}</span>`;
 const backHd = title => `<button class="ib" data-a="back" aria-label="${esc(tr('back'))}">${ic('back')}</button><div class="ttl"><b>${esc(title)}</b></div>`;
 const tabHd = (title, sub) => `<div class="ttl"><b style="font-size:21px">${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
 const TABS = [['scan', 'cam', 'tScan', () => true], ['journal', 'list', 'tJournal', () => can('journal_own') || can('journal_all')], ['guide', 'book', 'tGuide', () => true], ['admin', 'admin', 'tAdmin', () => ['base', 'users', 'roles', 'settings'].some(can)], ['profile', 'user', 'tProfile', () => true]];
@@ -162,15 +191,17 @@ ${last && f.quick !== false ? `<input type="hidden" id="lg" value="${esc(last.lo
     if (!can('search')) return `<div class="blocked">${bigIc('lock')}<h2>${esc(tr('noSearchPerm'))}</h2><p>${esc(tr('noSearchPermSub'))}</p></div>`;
     if (!baseOk()) return `<div class="blocked">${bigIc('db')}<h2>${esc(tr('noBase'))}</h2><p>${esc(tr('noBaseSub'))}</p>${can('base') ? `<button class="btn sm" data-a="go" data-v="base">${esc(tr('base'))}</button>` : ''}</div>`;
     if (expired()) return `<div class="blocked">${bigIc('clock')}<h2>${esc(tr('expiredBase'))}</h2><p>${esc(tr('expiredBaseSub', isoTxt(S.base.until)))}</p>${can('base') ? `<button class="btn sm" data-a="go" data-v="base">${esc(tr('base'))}</button>` : ''}</div>`;
-    const c = CARS[S.car];
-    return `<div class="scan"><div class="cam ${S.torch ? 'torch' : ''}" id="cam">
-<div class="feed" id="feed"><img src="${c.src}" alt="" id="camimg"><div class="det" id="det"><span class="tag">${esc(pretty(c.p))}<small>98%</small></span><span class="laser"></span></div></div>
+    const c = CARS[S.car], md = S.cam;
+    return `<div class="scan"><div class="cam ${S.torch ? 'torch' : ''} m-${md}" id="cam">
+<div class="feed" id="feed">${md === 'sample' ? `<img src="${c.src}" alt="" id="camimg">` : md === 'photo' ? `<img src="${S.photo}" alt="" id="camimg">` : `<video id="vid" playsinline muted autoplay></video>`}<div class="det" id="det"><span class="tag"><span>${md === 'sample' ? esc(pretty(c.p)) : ''}</span><small>${md === 'sample' ? '98%' : ''}</small></span><span class="laser"></span></div></div>
+<div class="camerr" id="camerr" hidden><span class="big">${ic('cam', 30)}</span><b></b><p></p><div class="row2"><button class="btn sm" data-a="gallery">${esc(tr('gallery'))}</button><button class="btn sm ghost" data-a="manual">${esc(tr('manualShort'))}</button></div><button class="link" data-a="samples">${esc(tr('useSamples'))}</button></div>
 <div class="vig"></div><div class="sweep"></div><div class="reticle"></div><div class="torchglow"></div><div class="flash"></div><i class="blade t"></i><i class="blade b"></i>
 <div class="camtop"><div class="ttl">${mark(19)}<b>MIB Qidiruv</b></div><span class="offc" title="${esc(tr('offTitle'))}">${ic('plane', 13)}${esc(tr('offChip'))}</span>${(() => { const dl = Math.ceil((new Date(S.base.until) - new Date(iso(new Date()))) / 864e5); return dl <= 7 ? `<span class="valid warn"><i></i>${esc(tr('daysLeft', dl))}</span>` : `<span class="valid"><i></i>${esc(tr('until', isoTxt(S.base.until)))}</span>`; })()}</div>
 <p class="aim" id="aim"><i></i><span>${esc(tr('aim'))}</span></p>
-<p class="busytag"><span class="spin"></span>${esc(tr('checking'))}</p>
+<p class="busytag"><span class="spin"></span><span id="busyt">${esc(tr('checking'))}</span></p>
 <p class="darkhint" id="darkhint" hidden>${ic('torch', 14)}<span></span></p>
-<div class="frames"><button data-a="car" data-d="-1" aria-label="‹">${ic('back', 16)}</button><span>${esc(tr('sample', S.car + 1, CARS.length))}</span><button data-a="car" data-d="1" aria-label="›">${ic('go', 16)}</button></div></div>
+${md === 'sample' ? `<div class="frames"><button data-a="car" data-d="-1" aria-label="‹">${ic('back', 16)}</button><span>${esc(tr('sample', S.car + 1, CARS.length))}</span><button data-a="car" data-d="1" aria-label="›">${ic('go', 16)}</button></div>` : ''}
+${md !== 'live' ? `<button class="tolive" data-a="livecam">${ic('cam', 16)}${esc(tr('backToCam'))}</button>` : `<p class="ocrst" id="ocrst"><i></i><span>${esc(tr('ocrLoading'))}</span></p>`}</div>
 <div class="ctrl"><button class="cb" data-a="gallery"><span class="ib">${ic('img', 22)}</span>${esc(tr('gallery'))}</button>
 <button class="shut" data-a="shoot" aria-label="${esc(tr('shoot'))}"></button>
 <button class="cb" data-a="torch" aria-pressed="${S.torch}"><span class="ib">${ic('torch', 22)}</span>${esc(tr('torch'))}</button></div>
@@ -276,11 +307,12 @@ ${can('roles') || can('users') ? `<p class="sec">${esc(tr('role'))}</p><div clas
 <button class="btn" style="margin-top:20px">${esc(tr('createUser'))}</button></form>`;
   } },
 
-  roles: { hd: () => backHd(tr('roles')), body: () => `<div class="rows st">${S.roles.map(r => `<button class="row" data-a="role" data-r="${r.id}"><span class="ic">${ic(r.id === 'admin' ? 'shield' : r.id === 'chief' ? 'users' : r.id === 'officer' ? 'user' : 'eye')}</span><span class="tx"><b>${esc(roleName(r.id))}</b><small>${esc(tr('roleUsers', S.users.filter(u => u.role === r.id).length))} · ${esc(tr('permsOn', r.perms.length))}</small></span><span class="go">${ic('go', 18)}</span></button>`).join('')}</div>` },
+  roles: { hd: () => backHd(tr('roles')), body: () => `<div class="rows st">${can('roles') ? `<button class="btn sm" data-a="addrole" style="margin-bottom:12px">${ic('plus', 18)} ${esc(tr('addRole'))}</button>` : ''}${S.roles.map(r => `<button class="row" data-a="role" data-r="${r.id}"><span class="ic">${ic(r.id === 'admin' ? 'shield' : r.id === 'chief' ? 'users' : r.id === 'officer' ? 'user' : 'eye')}</span><span class="tx"><b>${esc(roleName(r.id))}</b><small>${esc(tr('roleUsers', S.users.filter(u => u.role === r.id).length))} · ${esc(tr('permsOn', r.perms.length))}</small></span><span class="go">${ic('go', 18)}</span></button>`).join('')}</div>` },
   role: { hd: () => backHd(roleName(S.rid)), body: () => {
     const r = S.roles.find(x => x.id === S.rid);
     return `<div class="st"><div class="hero"><span class="av">${ic(r.id === 'admin' ? 'shield' : 'users', 24)}</span><div><b>${esc(roleName(r.id))}</b><small>${esc(tr('roleUsers', S.users.filter(u => u.role === r.id).length))}</small></div></div>
 ${r.sys ? `<p class="gp" style="margin-top:12px">${ic('lock', 14)} ${esc(tr('sysRole'))}</p>` : ''}
+${!r.sys && !['chief', 'officer', 'viewer'].includes(r.id) && can('roles') ? `<button class="btn sm ghost" data-a="delrole" style="margin-top:12px">${ic('trash', 16)} ${esc(tr('delRole'))}</button>` : ''}
 <p class="sec">${esc(tr('rolePerms'))}</p><div class="card" style="padding:4px 14px">${PERMS.map(p => `<div class="perm"><div class="tx"><b>${esc(tr('p_' + p))}</b><small>${esc(tr('p_' + p + '_d'))}</small></div><button class="sw" role="switch" aria-checked="${r.perms.includes(p)}" aria-label="${esc(tr('p_' + p))}" ${r.sys ? 'aria-disabled="true"' : `data-a="perm" data-p="${p}"`}></button></div>`).join('')}</div></div>`;
   } },
 
@@ -355,6 +387,8 @@ const app = $('#app'), hd = $('#hd'), view = $('#view'), nav = $('#nav'), sheet 
 let dir = 'fade';
 function render() {
   const v = V[S.view]; if (!v) return;
+  if (S.view !== 'scan' || S.cam !== 'live') camStop();
+  if (S.me) saveAuth();
   document.documentElement.lang = S.lang === 'ru' ? 'ru' : 'uz';
   const h = v.hd ? v.hd() : ''; hd.innerHTML = h; hd.hidden = !h;
   view.innerHTML = v.body();
@@ -466,7 +500,84 @@ app.addEventListener('pointerdown', e => {
 
 /* ---------- Skaner ---------- */
 let detT;
+/* --- haqiqiy kamera + qurilmadagi OCR --- */
+const CAM = { stream: null, track: null, loop: 0, lum: 0, last: '', err: '' };
+function camStop() { clearInterval(CAM.loop); CAM.loop = 0; clearInterval(CAM.lum); CAM.lum = 0; if (CAM.stream) { CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; CAM.track = null; } }
+function camFail(k) {
+  CAM.err = k; const e = $('#camerr'); if (!e) return;
+  e.querySelector('b').textContent = tr(k); e.querySelector('p').textContent = tr(k + 'Sub'); e.hidden = false; $('#cam')?.classList.add('noc');
+}
+function ocrState(st) { const o = $('#ocrst'); if (!o) return; o.dataset.s = st; o.querySelector('span').textContent = tr(st === 'ready' ? 'ocrReady' : st === 'fail' ? 'ocrFail' : 'ocrLoading'); }
+async function setTorch(on) { const t = CAM.track; if (!t) return false; try { const cap = t.getCapabilities ? t.getCapabilities() : {}; if (!cap.torch) return false; await t.applyConstraints({ advanced: [{ torch: !!on }] }); return true; } catch { return false; } }
+async function camStart() {
+  const v = $('#vid'); if (!v) return;
+  if (!CAM.stream) {
+    if (!navigator.mediaDevices?.getUserMedia) return camFail('camNo');
+    try { CAM.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); }
+    catch (e) { return camFail(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'camDenied' : 'camNo'); }
+    CAM.track = CAM.stream.getVideoTracks()[0];
+  }
+  if (S.view !== 'scan' || S.cam !== 'live' || !$('#vid')) { camStop(); return; }
+  const vv = $('#vid'); vv.srcObject = CAM.stream; try { await vv.play(); } catch { }
+  $('#cam')?.classList.add('ready');
+  if (S.torch) setTorch(true).then(ok => { if (!ok) { S.torch = false; $('#cam')?.classList.remove('torch'); b2('[data-a=torch]', 'aria-pressed', false); } });
+  ocrState('loading'); OCR.init().then(() => ocrState('ready')).catch(() => ocrState('fail'));
+  clearInterval(CAM.loop); CAM.loop = setInterval(() => autoRead(false), 450);
+  clearInterval(CAM.lum); CAM.lum = setInterval(() => lowLightOf($('#vid')), 2500); setTimeout(() => lowLightOf($('#vid')), 900);
+}
+function lumOf(el) { try { const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(el, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; return s / (d.length / 4); } catch { return 255; } }
+function lowLightOf(el) {
+  if (!el || S.torch || S.view !== 'scan') return; const lum = lumOf(el), h = $('#darkhint'); if (!h) return;
+  if (lum < 72 || isDark()) { h.querySelector('span').textContent = tr(lum < 72 ? 'lowLight' : 'darkHint'); h.hidden = false; $('[data-a=torch]')?.classList.add('nudge'); }
+  else h.hidden = true;
+}
+function cropFor(el, wide) {
+  const r = $('#cam .reticle')?.getBoundingClientRect(), vr = el.getBoundingClientRect();
+  const vw = el.videoWidth || el.naturalWidth, vh = el.videoHeight || el.naturalHeight; if (!vw || !r || !vr.width) return null;
+  const fit = el.tagName === 'VIDEO' ? Math.max(vr.width / vw, vr.height / vh) : Math.max(vr.width / vw, vr.height / vh);
+  const ox = (vr.width - vw * fit) / 2, oy = (vr.height - vh * fit) / 2;
+  let x = (r.left - vr.left - ox) / fit, y = (r.top - vr.top - oy) / fit, w = r.width / fit, h = r.height / fit;
+  const ex = w * (wide ? .3 : .08), ey = h * (wide ? .9 : .3); x -= ex; y -= ey; w += ex * 2; h += ey * 2;
+  x = Math.max(0, x); y = Math.max(0, y); w = Math.min(vw - x, w); h = Math.min(vh - y, h);
+  return [x, y, w, h];
+}
+function showRead(k) { const det = $('#det'), tg = det?.querySelector('.tag span'); if (!det) return; det.classList.add('on'); if (tg && tg.textContent !== pretty(k)) scramble(tg, pretty(k), 300); }
+function accept(k, via) {
+  const cam = $('#cam'); if (!cam || cam.classList.contains('busy')) return; CAM.last = '';
+  showRead(k); cam.classList.add('busy', 'found-plate'); SFX.shutter(); buzz(20);
+  setTimeout(() => { if (S.view === 'scan' && cam.isConnected) check(k, via); }, 650);
+}
+async function autoRead(force) {
+  const v = $('#vid'), cam = $('#cam');
+  if (!v || !v.videoWidth || S.view !== 'scan' || document.hidden || !cam || cam.classList.contains('busy') || !$('#ocrst') || $('#ocrst').dataset.s !== 'ready') return null;
+  if (OCR.busy) { if (!force) return null; while (OCR.busy) await new Promise(r => setTimeout(r, 60)); }
+  const c = cropFor(v, false); if (!c) return null;
+  let r = null; try { r = await OCR.readRegion(v, ...c, inBase); } catch { return null; }
+  if (force && (!r?.best || r.best.s < 25)) { const c2 = cropFor(v, true); try { const r2 = await OCR.readRegion(v, ...c2, inBase); if (r2?.best && (!r?.best || r2.best.s > r.best.s)) r = r2; } catch { } }
+  const b = r?.best;
+  if (b && b.s >= 25) { showRead(b.k); if (force || b.s >= 120 || b.k === CAM.last) accept(b.k, 'camera'); else CAM.last = b.k; }
+  else { CAM.last = ''; if (!force) $('#det')?.classList.remove('on'); }
+  return r;
+}
+async function readPhoto() {
+  const img = $('#camimg'), cam = $('#cam'); if (!img || !cam) return;
+  if (!img.complete || !img.naturalWidth) await new Promise(r => { img.onload = r; img.onerror = r; });
+  cam.classList.add('busy'); const bt = $('#busyt'); if (bt) bt.textContent = tr('ocrReading');
+  let r = null;
+  try { await OCR.init(); r = await OCR.readImage(img, inBase, p => { const t = $('#busyt'); if (t) t.textContent = tr('ocrReading') + ' ' + Math.round(p * 100) + '%'; }); } catch { }
+  if (S.view !== 'scan' || !cam.isConnected) return;
+  if (r?.best && r.best.s >= 25) { cam.classList.remove('busy'); accept(r.best.k, 'gallery'); }
+  else { cam.classList.remove('busy'); SFX.err(); toast(tr('ocrNone'), 'edit'); plateSheet(r?.best?.k || '', 'manual'); }
+}
+let gInput = null;
+function pickPhoto() {
+  if (!gInput) { gInput = document.createElement('input'); gInput.type = 'file'; gInput.accept = 'image/*'; gInput.hidden = true; document.body.appendChild(gInput);
+    gInput.addEventListener('change', () => { const f = gInput.files?.[0]; if (!f) return; if (S.photo) URL.revokeObjectURL(S.photo); S.photo = URL.createObjectURL(f); S.cam = 'photo'; camStop(); closeSheet(); dir = 'fade'; if (S.view !== 'scan') { S.stack = []; S.view = 'scan'; } render(); }); }
+  gInput.value = ''; gInput.click();
+}
 function armScan() {
+  if (S.cam === 'live') { camStart(); return; }
+  if (S.cam === 'photo') { readPhoto(); return; }
   const img = $('#camimg'), det = $('#det'), cam = $('#cam'); if (!img || !det) return;
   clearTimeout(detT);
   const place = () => {
@@ -476,11 +587,13 @@ function armScan() {
     Object.assign(det.style, { left: ox + x0 * w * s + 'px', top: oy + y0 * h * s + 'px', width: (x1 - x0) * w * s + 'px', height: (y1 - y0) * h * s + 'px' });
   };
   const lowLight = () => { if (S.torch) return; let lum = 255; try { const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; lum = s / (d.length / 4); } catch { } const dark = lum < 72, night = isDark(); if (dark || night) { const h = $('#darkhint'); if (h) { h.querySelector('span').textContent = tr(dark ? 'lowLight' : 'darkHint'); h.hidden = false; } $('[data-a=torch]')?.classList.add('nudge'); } };
-  const go2 = () => { place(); setTimeout(lowLight, 500); FX.clip(cam); detT = setTimeout(() => { det.classList.add('on'); cam.classList.add('found-plate'); const a = $('#aim span'); if (a) scramble(a, pretty(CARS[S.car].p), 700); const tg = det.querySelector('.tag'); if (tg && tg.firstChild) { const tn = document.createElement('span'); tg.replaceChild(tn, tg.firstChild); scramble(tn, pretty(CARS[S.car].p), 650); } SFX.bio(); }, 900); };
+  const go2 = () => { place(); setTimeout(lowLight, 500); FX.clip(cam); detT = setTimeout(() => { det.classList.add('on'); cam.classList.add('found-plate'); const a = $('#aim span'); if (a) scramble(a, pretty(CARS[S.car].p), 700); const tg = det.querySelector('.tag span'); if (tg) scramble(tg, pretty(CARS[S.car].p), 650); SFX.bio(); }, 900); };
   if (img.complete && img.naturalWidth) go2(); else img.onload = go2;
 }
 function shoot(via) {
   const cam = $('#cam'); if (!cam || cam.classList.contains('busy')) return;
+  if (S.cam === 'live') { SFX.shutter(); buzz(20); cam.classList.add('snap'); setTimeout(() => cam.classList.remove('snap'), 300); autoRead(true).then(r => { if (S.view === 'scan' && !$('#cam')?.classList.contains('busy') && (!r?.best || r.best.s < 25)) { toast(tr('ocrNone'), 'edit'); plateSheet(r?.best?.k || '', 'manual'); } }); return; }
+  if (S.cam === 'photo') { readPhoto(); return; }
   $('#det')?.classList.add('on'); SFX.shutter(); buzz(20);
   cam.classList.add('busy'); setTimeout(() => { if (S.view === 'scan' && cam.isConnected) check(CARS[S.car].p, via); }, 1250);
 }
@@ -488,7 +601,7 @@ function check(k, via) {
   const recs = findRecs(k), d = new Date();
   const lid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   S.log.unshift({ id: lid, d: dmy(d), t: hm(d), k, f: recs.length > 0, via, u: S.me }); if (S.log.length > 500) S.log.length = 500;
-  S.recent = [k, ...S.recent.filter(x => x !== k)].slice(0, 6); savePrefs();
+  S.recent = [k, ...S.recent.filter(x => x !== k)].slice(0, 6); savePrefs(); saveWork();
   S.res = { k, recs, i: 0, lid };
   reveal(recs.length ? 'r' : 'g', () => {
     go('result');
@@ -501,15 +614,15 @@ function doLogin(lg, pw) {
   const btn = $('#lbtn'), err = $('#lerr'); S.form.err = '';
   if (!lg || !pw) { err.textContent = tr('fillBoth'); SFX.err(); $('#lf').classList.add('shake'); setTimeout(() => $('#lf')?.classList.remove('shake'), 450); return; }
   btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
-  setTimeout(() => {
+  setTimeout(async () => {
     const u = S.users.find(x => x.login === lg.toLowerCase());
     const fail = m => { S.form = { ...S.form, lg, pw: '', err: m }; render(); SFX.err(); buzz(80); const f = $('#lf'); f?.classList.add('shake'); };
     if (u && u.status === 'blocked') return fail(tr('blocked'));
-    if (!u || PW[u.login] !== pw) {
-      if (u) { u.fails++; if (u.fails >= S.cfg.attempts) { u.status = 'blocked'; return fail(tr('nowBlocked')); } return fail(tr('wrong', S.cfg.attempts - u.fails)); }
+    if (u && !PW[u.login]) return fail(tr('noPwSet'));
+    if (!u || !(await checkPw(u.login, pw))) {
+      if (u) { u.fails++; saveAuth(); if (u.fails >= S.cfg.attempts) { u.status = 'blocked'; saveAuth(); return fail(tr('nowBlocked')); } return fail(tr('wrong', S.cfg.attempts - u.fails)); }
       return fail(tr('wrong', S.cfg.attempts));
     }
-    if (PW[u.login] == null) return fail(tr('noPwSet'));
     if (u.until < iso(new Date())) return fail(tr('expiredAcc'));
     loginAs(u);
   }, 650);
@@ -517,7 +630,7 @@ function doLogin(lg, pw) {
 function loginAs(u) {
   const lb = $('#lbtn');
   if (lb && !loginAs.go) { lb.disabled = true; lb.classList.add('done'); lb.innerHTML = ic('check', 24); setTimeout(() => reveal('b', () => { loginAs.go = 1; loginAs(u); loginAs.go = 0; }), 380); return; }
-  u.fails = 0; S.me = u.id; S.form = {}; const d = new Date(); u.last = `${dmy(d)} ${hm(d)}`;
+  u.fails = 0; S.me = u.id; S.form = {}; const d = new Date(); u.last = `${dmy(d)} ${hm(d)}`; saveAuth();
   S.lastLogin = u.login; savePrefs(); S.stack = [];
   if (u.must) { dir = 'fwd'; S.view = 'newpw'; render(); return; }
   SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); if (!store.get('seen215', false)) setTimeout(whatsNew, 1400);
@@ -527,7 +640,7 @@ const pwOk = p => p.length >= 8 && /\d/.test(p) && /[A-Za-zА-Яа-я]/.test(p);
 function genPw() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ', a = 'abcdefghijkmnpqrstuvwxyz', n = '23456789'; let s = ''; const r = x => x[Math.floor(Math.random() * x.length)]; s = r(A) + r(a) + r(a) + r(a) + '-' + r(n) + r(n) + r(n) + r(n); return s; }
 let idleT;
 function resetIdle() { clearTimeout(idleT); if (S.me) idleT = setTimeout(() => { if (S.me && !['login', 'lang', 'splash'].includes(S.view)) { lockApp(); toast(tr('lockedMsg'), 'lock'); } }, S.cfg.autolock * 60000); }
-function lockApp() { S.me = null; S.form = {}; S.stack = []; dir = 'fade'; S.view = 'login'; closeSheet(); render(); }
+function lockApp() { camStop(); S.me = null; S.form = {}; S.stack = []; dir = 'fade'; S.view = 'login'; closeSheet(); render(); }
 
 /* ---------- Excel ---------- */
 function guessCol(cols, rows) {
@@ -625,9 +738,15 @@ const A = {
   back() { SFX.tap(); back(); },
   close() { closeSheet(); },
   car(b) { S.car = (S.car + +b.dataset.d + CARS.length) % CARS.length; SFX.tap(); dir = 'fade'; render(); },
-  torch() { S.torch = !S.torch; SFX.tap(); $('#cam')?.classList.toggle('torch', S.torch); b2('[data-a=torch]', 'aria-pressed', S.torch); $('[data-a=torch]')?.classList.remove('nudge'); const h = $('#darkhint'); if (h) h.hidden = true; },
+  torch() { S.torch = !S.torch; SFX.tap(); if (S.cam === 'live') setTorch(S.torch).then(ok => { if (!ok && S.torch) toast(tr(CAM.track ? 'torchNo' : 'torchWait'), 'torch'); }); $('#cam')?.classList.toggle('torch', S.torch); b2('[data-a=torch]', 'aria-pressed', S.torch); $('[data-a=torch]')?.classList.remove('nudge'); const h = $('#darkhint'); if (h) h.hidden = true; },
   shoot() { shoot('camera'); },
-  gallery() { openSheet(`<h3>${esc(tr('galleryTitle'))}</h3><p class="sp">${esc(tr('galleryNote'))}</p><div class="thumbs">${CARS.map((c, i) => `<button data-a="gpick" data-i="${i}" aria-label="${i + 1}"><img src="${c.src}" alt=""></button>`).join('')}</div><button class="btn ghost" data-a="close" style="margin-top:14px">${esc(tr('close'))}</button>`); },
+  gallery() { SFX.tap(); pickPhoto(); },
+  livecam() { SFX.tap(); S.cam = 'live'; CAM.err = ''; dir = 'fade'; render(); },
+  samples() { SFX.tap(); camStop(); S.cam = 'sample'; dir = 'fade'; render(); },
+  addrole() { SFX.tap(); openSheet(`<h3>${esc(tr('addRole'))}</h3><form data-f="addrole" novalidate><label class="lbl" for="rn">${esc(tr('roleNameL'))}</label><input class="field" id="rn" autocomplete="off" placeholder="${esc(tr('roleNamePh'))}"><p class="err" id="rn-e"></p>
+<p class="lbl" style="margin-top:6px">${esc(tr('rolePerms'))}</p><div class="card" style="padding:4px 14px">${PERMS.map(p => `<label class="perm"><div class="tx"><b>${esc(tr('p_' + p))}</b><small>${esc(tr('p_' + p + '_d'))}</small></div><input type="checkbox" name="rp" value="${p}" ${p === 'search' ? 'checked' : ''} class="chk"></label>`).join('')}</div>
+<button class="btn" style="margin-top:14px">${esc(tr('createRole'))}</button></form><button class="btn ghost" data-a="close" style="margin-top:8px">${esc(tr('cancel'))}</button>`); },
+  delrole() { const r = S.roles.find(x => x.id === S.rid); if (!r || r.sys || ['admin', 'chief', 'officer', 'viewer'].includes(r.id)) return; if (S.users.some(u => u.role === r.id)) { toast(tr('roleInUse'), 'lock'); SFX.err(); return; } S.roles = S.roles.filter(x => x.id !== r.id); saveAuth(); SFX.ok(); S.stack.pop(); dir = 'bk'; S.view = 'roles'; render(); toast(tr('roleDeleted')); },
   gpick(b) { S.car = +b.dataset.i; closeSheet(); dir = 'fade'; render(); setTimeout(() => shoot('gallery'), 350); },
   manual() { plateSheet('', 'manual'); },
   userecent(b) { closeSheet(); check(b.dataset.k, 'manual'); },
@@ -660,7 +779,7 @@ const A = {
   adduser() { S.form = { na: 180, nr: 'officer' }; SFX.tap(); go('adduser'); },
   nacc(b) { S.form.na = +b.dataset.n; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); SFX.tap(); },
   uaccess(b) { const u = user(S.uid); u.until = addDays(+b.dataset.n); SFX.ok(); render(); toast(tr('saved')); },
-  resetpw() { const u = user(S.uid), p = genPw(); PW[u.login] = p; u.must = true; u.fails = 0; SFX.ok(); credSheet(u, p, tr('resetDone')); },
+  resetpw() { const u = user(S.uid), p = genPw(); setPw(u.login, p); u.must = true; u.fails = 0; saveAuth(); SFX.ok(); credSheet(u, p, tr('resetDone')); },
   toggleblock() {
     const u = user(S.uid);
     if (u.id === S.me) return toast(tr('selfLock'), 'alert');
@@ -673,7 +792,7 @@ const A = {
     if (u.role === 'admin' && activeAdmins() <= 1) return toast(tr('lastAdmin'), 'alert');
     openSheet(`<h3>${esc(tr('delUser'))}</h3><p class="sp">${esc(tr('delUserQ', u.name))}</p><div style="display:grid;gap:9px"><button class="btn danger" data-a="deluser">${esc(tr('del'))}</button><button class="btn ghost" data-a="close">${esc(tr('cancel'))}</button></div>`);
   },
-  deluser() { const du = user(S.uid); if (du) delete PW[du.login]; S.users = S.users.filter(u => u.id !== S.uid); SFX.ok(); S.stack.pop(); dir = 'bk'; S.view = 'users'; closeSheet(); render(); toast(tr('saved')); },
+  deluser() { const du = user(S.uid); if (du) delete PW[du.login]; setTimeout(saveAuth, 0); S.users = S.users.filter(u => u.id !== S.uid); SFX.ok(); S.stack.pop(); dir = 'bk'; S.view = 'users'; closeSheet(); render(); toast(tr('saved')); },
   role(b) { S.rid = b.dataset.r; SFX.tap(); go('role'); },
   perm(b) { const r = S.roles.find(x => x.id === S.rid), p = b.dataset.p; r.perms = r.perms.includes(p) ? r.perms.filter(x => x !== p) : [...r.perms, p]; if (p === 'journal_all' && r.perms.includes(p) && !r.perms.includes('journal_own')) r.perms.push('journal_own'); SFX.tap(); b.setAttribute('aria-checked', r.perms.includes(p)); snap(); },
   pickfile() { $('#fxls').value = ''; $('#fxls').click(); },
@@ -758,16 +877,19 @@ const F = {
     const a = $('#np1').value, b = $('#np2').value, e = $('#nperr'), u = me();
     e.style.color = '#ffb3bb';
     if (!pwOk(a)) { e.textContent = tr('pwRule'); SFX.err(); return; }
-    if (a === PW[u.login]) { e.textContent = tr('pwSame'); SFX.err(); return; }
     if (a !== b) { e.textContent = tr('pwMismatch'); SFX.err(); return; }
-    PW[u.login] = a; u.must = false; SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('pwSaved')); resetIdle();
+    if (F.newpw.run) return; F.newpw.run = 1;
+    checkPw(u.login, a).then(same => { F.newpw.run = 0; if (same) { e.textContent = tr('pwSame'); SFX.err(); return; } F.newpw2(u, a); });
+  },
+  newpw2(u, a) {
+    setPw(u.login, a); u.must = false; saveAuth(); SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('pwSaved')); resetIdle();
   },
   changepw() {
     const e = $('#cperr'), u = me(); e.style.color = '#ffb3bb';
-    if ($('#cp0').value !== PW[u.login]) { e.textContent = tr('curPwWrong'); SFX.err(); return; }
-    const a = $('#cp1').value; if (!pwOk(a)) { e.textContent = tr('pwRule'); SFX.err(); return; }
+    const a = $('#cp1').value, c0 = $('#cp0').value;
+    if (!pwOk(a)) { e.textContent = tr('pwRule'); SFX.err(); return; }
     if (a !== $('#cp2').value) { e.textContent = tr('pwMismatch'); SFX.err(); return; }
-    PW[u.login] = a; closeSheet(); SFX.ok(); toast(tr('pwSaved'));
+    checkPw(u.login, c0).then(ok => { if (!ok) { e.textContent = tr('curPwWrong'); SFX.err(); return; } setPw(u.login, a); closeSheet(); SFX.ok(); toast(tr('pwSaved')); });
   },
   act(f) {
     const pl = $('#ap').value.trim(); if (pl.length < 4) { $('#ap-e').textContent = tr('actPlaceReq'); $('#ap').classList.add('bad'); SFX.err(); return; }
@@ -790,8 +912,15 @@ const F = {
     else if (lg && S.users.some(u => u.login === lg)) setE('nl', tr('loginTaken'));
     if (bad) { SFX.err(); return; }
     const u = { id: S.nextId++, login: lg, name: v('nf'), title: v('nt'), dept: v('nd'), role: new FormData(f).get('nr') || 'officer', until: addDays(S.form.na || 180), status: 'active', must: true, last: null, fails: 0, c: S.nextId % 4 };
-    const p = genPw(); PW[lg] = p; S.users.push(u); S.form = {};
+    const p = genPw(); S.users.push(u); setPw(lg, p); S.form = {};
     S.stack.pop(); S.view = 'users'; dir = 'bk'; render(); SFX.ok(); credSheet(u, p, tr('userAdded'));
+  },
+  addrole(f) {
+    const name = ($('#rn').value || '').trim(), e = $('#rn-e');
+    if (name.length < 3) { e.textContent = tr('required'); $('#rn').classList.add('bad'); SFX.err(); return; }
+    if (S.roles.some(r => roleName(r.id).toLowerCase() === name.toLowerCase())) { e.textContent = tr('roleExists'); $('#rn').classList.add('bad'); SFX.err(); return; }
+    const perms = [...f.querySelectorAll('input[name=rp]:checked')].map(i => i.value); if (!perms.length) perms.push('search');
+    const r = { id: 'c' + Date.now().toString(36), name, perms }; S.roles.push(r); saveAuth(); closeSheet(); SFX.ok(); S.rid = r.id; go('role'); toast(tr('roleCreated'));
   },
   import(f) { const n = saveImport(+new FormData(f).get('pc')); SFX.ok(); S.stack.pop(); S.view = 'base'; dir = 'bk'; render(); toast(tr('baseSaved', n)); }
 };
@@ -848,8 +977,10 @@ async function start(d) {
   if (new URLSearchParams(location.search).has('rec')) document.body.classList.add('rec');
   $('#spl-t').textContent = tr('tagline');
   const sp0 = $('#spl-p'); if (sp0) setTimeout(() => scramble(sp0, '50 A 123 BC', 800), 500);
+  await loadAuth();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) camStop(); else if (S.view === 'scan' && S.cam === 'live' && S.me) camStart(); });
   const restored = d && Array.isArray(d.users);
-  if (restored) { for (const k of KEEP) if (k in d) S[k] = d[k]; S.users.forEach(u => { if (!(u.login in PW)) { PW[u.login] = null; } }); }
+  if (restored) { for (const k of KEEP) if (k in d) S[k] = d[k]; }
   else { const sb = store.get('base', null); if (sb && Array.isArray(sb.rows) && sb.rows.length) { S.base = sb; S.base.stored = true; } else { try { await loadSample(false); } catch { } } }
   if (S.me && !user(S.me)) S.me = null;
   if (!S.me && !['lang', 'login'].includes(S.view)) S.view = S.lang ? 'login' : 'lang';
@@ -857,7 +988,10 @@ async function start(d) {
   if (['picker', 'newpw'].includes(S.view)) S.view = S.me ? 'scan' : 'login';
   if (S.view === 'splash') S.view = S.lang ? 'login' : 'lang';
   render(); resetIdle();
-  const sp = $('#splash'), q = matchMedia('(prefers-reduced-motion: reduce)').matches || restored;
-  setTimeout(() => sp.classList.add('out'), q ? 0 : 1500);
+  const sp = $('#splash');
+  if (restored) { sp.classList.add('out'); return; }
+  setTimeout(() => sp.classList.add('ready'), 1500);
+  const enter = () => { if (!sp.classList.contains('ready')) return; SFX.tap(); sp.classList.add('out'); };
+  $('#introBtn')?.addEventListener('click', enter);
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

@@ -9,7 +9,7 @@
 |---|---|---|
 | Veb-sayt | https://mibqidiruv.markazcrm.uz | <img src="docs/qr/sayt.png" width="120" alt="Sayt QR"> |
 | Ilova prototipi (brauzerda) | https://mibqidiruv.markazcrm.uz/ilova/ | <img src="docs/qr/ilova.png" width="120" alt="Ilova QR"> |
-| Android ilova (APK, 14 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.1.1.apk<br>yoki [dist/MIB_Qidiruv_2.1.1.apk](dist/MIB_Qidiruv_2.1.1.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
+| Android ilova (APK 2.2.0, 20 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.2.0.apk<br>yoki [dist/MIB_Qidiruv_2.2.0.apk](dist/MIB_Qidiruv_2.2.0.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
 | Ochiq kod | https://github.com/Umarkhujaev/mib-qidiruv | <img src="docs/qr/github.png" width="120" alt="GitHub QR"> |
 
 <p>
@@ -18,6 +18,17 @@
 <img src="sayt/shots/baza.jpg" width="200" alt="Baza ekrani">
 <img src="sayt/shots/rollar.jpg" width="200" alt="Rollar ekrani">
 </p>
+
+
+## 2.2.0 versiyada nima yangi (21.12.2026)
+
+- **Haqiqiy kamera.** Skaner telefonning orqa kamerasini ochadi; raqam ramkaga tushishi bilan o'zi o'qiladi va yuklangan baza bilan solishtiriladi. Tugma bosilsa — shu kadr majburan o'qiladi.
+- **Raqamni qurilmada o'qish (OCR).** Tesseract (LSTM) ilova ichida, internetsiz ishlaydi (`ilova/ocr/`, `ilova/ocr.js`). Raqam belgisi kadrdan topiladi, ramka va ajratuvchi chiziq olib tashlanadi, natija o'zbek raqam qoliplari (jismoniy/yuridik, 14 hudud kodi) bo'yicha tuzatiladi. Bazada yo'q, lekin bitta belgi farq qiladigan raqamlar taklif qilinadi.
+- **Chiroq.** Kamera qo'llasa, «Chiroq» tugmasi haqiqiy fonarni yoqadi; qorong'i kadrda ilova o'zi taklif qiladi.
+- **Galereya.** «Galereya» telefonning rasmlar galereyasini ochadi; tanlangan rasmdagi raqam qidirib topiladi va bazadan tekshiriladi.
+- **Hisoblar saqlanadi.** Xodimlar, rollar, sozlamalar va jurnal qurilmada saqlanadi. Yangi rol qo'shish va o'chirish mumkin; yangi xodim berilgan login va vaqtinchalik parol bilan ilova qayta ochilganda ham kira oladi. Parollar ochiq holda emas, faqat PBKDF2-SHA256 xeshi bilan saqlanadi.
+- **Kirish ekrani va ikonka.** Ilova ochilganda kirish ekrani chiqadi, «Tizimga kirish» bosilgach u login sahifasining orqa fonida qoladi.
+- **Android.** Fayllar `https://appassets.androidplatform.net/` orqali APK ichidan beriladi (kamera va WebAssembly uchun xavfsiz manzil). Ruxsatlar: faqat CAMERA va VIBRATE — INTERNET ruxsati yo'q.
 
 ## Muammo
 

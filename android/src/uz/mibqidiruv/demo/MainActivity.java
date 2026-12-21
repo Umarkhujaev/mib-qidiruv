@@ -1,32 +1,81 @@
 package uz.mibqidiruv.demo;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-/** Ilova butunlay oflayn: barcha fayllar APK ichida, INTERNET ruxsati yo'q. */
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * MIB Qidiruv — butunlay oflayn ilova.
+ * Barcha fayllar APK ichida (assets/). Ular https://appassets.androidplatform.net/ manzili orqali
+ * ilovaning o'zidan beriladi: tarmoqqa hech qanday so'rov ketmaydi, INTERNET ruxsati yo'q.
+ * Xavfsiz manzil kamera (getUserMedia), chiroq va raqamni o'qish moduli (WebAssembly) uchun kerak.
+ */
 public class MainActivity extends Activity {
-    private static final String HOME = "file:///android_asset/";
-    private static final int PICK = 7;
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final String HOME = "https://" + HOST + "/assets/index.html";
+    private static final int PICK = 7, CAM = 8;
     private WebView web;
     private ValueCallback<Uri[]> pending;
+    private PermissionRequest camReq;
+
+    private static final Map<String, String> MIME = new HashMap<>();
+    static {
+        MIME.put("html", "text/html"); MIME.put("js", "application/javascript"); MIME.put("css", "text/css");
+        MIME.put("json", "application/json"); MIME.put("wasm", "application/wasm"); MIME.put("gz", "application/gzip");
+        MIME.put("png", "image/png"); MIME.put("jpg", "image/jpeg"); MIME.put("jpeg", "image/jpeg"); MIME.put("svg", "image/svg+xml");
+        MIME.put("webp", "image/webp"); MIME.put("mp4", "video/mp4"); MIME.put("woff2", "font/woff2"); MIME.put("xlsx", "application/octet-stream");
+    }
+
+    private WebResourceResponse asset(Uri u) {
+        if (u == null || !HOST.equals(u.getHost())) return null;
+        String path = u.getPath();
+        if (path == null || !path.startsWith("/assets/") || path.contains("..")) return notFound();
+        String rel = path.substring("/assets/".length());
+        String ext = rel.contains(".") ? rel.substring(rel.lastIndexOf('.') + 1).toLowerCase() : "";
+        String mime = MIME.containsKey(ext) ? MIME.get(ext) : "application/octet-stream";
+        try {
+            InputStream in = getAssets().open(rel);
+            Map<String, String> h = new HashMap<>();
+            h.put("Cache-Control", "no-cache");
+            h.put("Access-Control-Allow-Origin", "https://" + HOST);
+            return new WebResourceResponse(mime, mime.startsWith("text/") || mime.endsWith("javascript") ? "utf-8" : null, 200, "OK", h, in);
+        } catch (IOException e) {
+            return notFound();
+        }
+    }
+
+    private WebResourceResponse notFound() {
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<String, String>(), new java.io.ByteArrayInputStream(new byte[0]));
+    }
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
-        web.setBackgroundColor(0xFF030819);
+        web.setBackgroundColor(0xFF04081A);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true);
         s.setAllowFileAccessFromFileURLs(false);
         s.setAllowUniversalAccessFromFileURLs(false);
         s.setMediaPlaybackRequiresUserGesture(false);
@@ -36,22 +85,41 @@ public class MainActivity extends Activity {
         s.setSaveFormData(false);
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                return asset(r.getUrl());
+            }
+            @Override
             public boolean shouldOverrideUrlLoading(WebView v, String url) {
-                return !url.startsWith(HOME); // tashqi sahifalarga o'tish taqiqlangan
+                return !HOST.equals(Uri.parse(url).getHost()); // tashqi sahifalarga o'tish taqiqlangan
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest req) {
+                boolean video = false;
+                for (String r : req.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) video = true;
+                if (!video || req.getOrigin() == null || !HOST.equals(req.getOrigin().getHost())) { req.deny(); return; }
+                if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    req.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE });
+                } else {
+                    camReq = req;
+                    requestPermissions(new String[] { Manifest.permission.CAMERA }, CAM);
+                }
+            }
+
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (pending != null) pending.onReceiveValue(null);
                 pending = cb;
                 boolean image = false;
                 for (String t : p.getAcceptTypes()) if (t != null && t.startsWith("image")) image = true;
-                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
+                Intent i;
                 if (image) {
-                    i.setType("image/*");
+                    i = new Intent(Intent.ACTION_PICK);
+                    i.setDataAndType(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*");
                 } else {
+                    i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
                     i.setType("*/*");
                     i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -63,21 +131,43 @@ public class MainActivity extends Activity {
                 try {
                     startActivityForResult(Intent.createChooser(i, null), PICK);
                 } catch (ActivityNotFoundException e) {
-                    pending = null;
-                    return false;
+                    try {
+                        Intent g = new Intent(Intent.ACTION_GET_CONTENT);
+                        g.addCategory(Intent.CATEGORY_OPENABLE);
+                        g.setType(image ? "image/*" : "*/*");
+                        startActivityForResult(g, PICK);
+                    } catch (ActivityNotFoundException e2) {
+                        pending = null;
+                        return false;
+                    }
                 }
                 return true;
             }
         });
         setContentView(web);
         if (state != null) web.restoreState(state);
-        else web.loadUrl(HOME + "index.html");
+        else web.loadUrl(HOME);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (code == CAM && camReq != null) {
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED)
+                camReq.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE });
+            else camReq.deny();
+            camReq = null;
+        } else super.onRequestPermissionsResult(code, perms, res);
     }
 
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         if (req == PICK && pending != null) {
-            pending.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            Uri[] r = null;
+            if (res == RESULT_OK && data != null) {
+                if (data.getData() != null) r = new Uri[] { data.getData() };
+                else r = WebChromeClient.FileChooserParams.parseResult(res, data);
+            }
+            pending.onReceiveValue(r);
             pending = null;
         } else super.onActivityResult(req, res, data);
     }
