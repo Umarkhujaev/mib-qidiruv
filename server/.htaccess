@@ -1,0 +1,10 @@
+# MIB Qidiruv API — faqat HTTPS, papka ro'yxati yopiq, yashirin fayllar berilmaydi
+Options -Indexes
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+DirectoryIndex api.php
