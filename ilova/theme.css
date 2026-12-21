@@ -223,6 +223,8 @@ textarea.field{line-height:1.45;font-family:var(--body);font-size:15px}
 #app[data-season=summer] .cam::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(60% 40% at 88% 0%,rgba(255,210,120,.28),transparent 70%)}
 .offc{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;padding:6px 9px;border-radius:99px;color:#cfe3ff;background:rgba(5,7,13,.6);border:1px solid rgba(160,190,255,.25);backdrop-filter:blur(10px)}
 .offc svg{color:#7fd0ff}
+.offc[data-s=on],.offc[data-s=sync]{color:#c9ffe2;border-color:rgba(70,220,150,.35)}.offc[data-s=on] svg,.offc[data-s=sync] svg{color:#4fe0a0}.offc[data-s=sync] svg{animation:spinr 1s linear infinite}@keyframes spinr{to{transform:rotate(360deg)}}
+#netcard[data-s=on] .pl0,#netcard[data-s=sync] .pl0{color:#4fe0a0}
 .camtop .ttl b{font-size:14px}
 .drop{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-top:14px;padding:18px 16px;border-radius:22px;border:1.5px dashed rgba(120,160,255,.5);background:radial-gradient(240px 120px at 0% 0%,rgba(61,123,255,.22),transparent 70%),#0d121d;transition:border-color .25s,background .25s}
 .drop:hover,#app.dragging .drop{border-color:var(--blue);background:radial-gradient(240px 120px at 0% 0%,rgba(61,123,255,.35),transparent 70%),#101828}

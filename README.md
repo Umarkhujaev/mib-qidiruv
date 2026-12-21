@@ -1,6 +1,6 @@
 # MIB Qidiruv — prototip
 
-**Qidiruvdagi avtomobilni davlat raqami bo‘yicha, internetsiz aniqlaydigan mobil tizim.**
+**Qidiruvdagi avtomobilni davlat raqami bo‘yicha aniqlaydigan mobil tizim: tekshiruv internetsiz, umumiy baza serverda real vaqtda.**
 «Jamoat xavfsizligi – 2026» xakatoni uchun loyiha.
 
 ## Hakatonda yaratilgan mahsulotlar
@@ -9,7 +9,7 @@
 |---|---|---|
 | Veb-sayt | https://mibqidiruv.markazcrm.uz | <img src="docs/qr/sayt.png" width="120" alt="Sayt QR"> |
 | Ilova prototipi (brauzerda) | https://mibqidiruv.markazcrm.uz/ilova/ | <img src="docs/qr/ilova.png" width="120" alt="Ilova QR"> |
-| Android ilova (APK 2.4.0, 20 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.4.0.apk<br>yoki [dist/MIB_Qidiruv_2.4.0.apk](dist/MIB_Qidiruv_2.4.0.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
+| Android ilova (APK 2.5.0, 20 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.5.0.apk<br>yoki [dist/MIB_Qidiruv_2.5.0.apk](dist/MIB_Qidiruv_2.5.0.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
 | Ochiq kod | https://github.com/Umarkhujaev/mib-qidiruv | <img src="docs/qr/github.png" width="120" alt="GitHub QR"> |
 
 <p>
@@ -19,6 +19,15 @@
 <img src="sayt/shots/rollar.jpg" width="200" alt="Rollar ekrani">
 </p>
 
+
+## 2.5.0 versiyada nima yangi (21.12.2026) — umumiy baza, real vaqt
+
+- **Server.** `server/api.php` (PHP 8 + MySQL) ahost.uz hostingida doimiy ishlaydi: https://markazcrm.uz/mibapi/ — kompyuter o'chiq bo'lsa ham. Sayt, `/ilova/` va APK GitHub Pages'da, ular ham doimiy ochiq.
+- **Ro'yxat bir joyda.** Administrator Excel/Word yuklasa, ro'yxat serverga ketadi va barcha xodimlar telefoniga 1–5 soniyada tushadi («Qidiruv ro'yxati yangilandi» xabari).
+- **Xodimlar va rollar bir joyda.** Yangi xodim, rol, blok, parol tiklash — hamma qurilmada amal qiladi. Xodim istalgan telefondan o'z login-paroli bilan kira oladi; bloklangan xodim darhol chiqarib yuboriladi.
+- **Jurnal real vaqtda.** Har bir tekshiruv va dalolatnoma markazga yuboriladi; bo'lim boshlig'i va administrator «qidiruvda» topilgan raqamni bir necha soniyada ko'radi (ovoz va xabar bilan).
+- **Internetsiz ham ishlaydi.** Tekshiruv doim qurilmadagi bazadan; internet yo'q paytdagi yozuvlar navbatda turadi va ulanish tiklangach yuboriladi. Skanerdagi belgi: «Onlayn» yoki «Oflayn».
+- Android: INTERNET ruxsati qo'shildi, lekin ilova faqat o'z serveriga murojaat qila oladi.
 
 ## 2.4.0 versiyada nima yangi (21.12.2026) — kamera va galereya o'qishi
 
@@ -57,7 +66,7 @@ Ijrochi telefon kamerasini avtomobil raqamiga tutadi. Ilova raqamni telefonning 
 
 ## Ilmiy-amaliy yangilik
 
-1. **Raqam bo‘yicha oflayn qidiruv.** Baza qurilmada, tekshiruv tarmoqsiz ishlaydi, ma’lumot tashqariga chiqmaydi.
+1. **Raqam bo‘yicha oflayn qidiruv, umumiy baza.** Tekshiruv qurilmadagi bazadan, tarmoqsiz ishlaydi; internet bo‘lsa ro‘yxat, xodimlar va jurnal o‘z serveri bilan real vaqtda sinxronlanadi.
 2. **O‘zbekiston davlat raqamlari uchun algoritm.** Jismoniy (`01 A 123 BC`) va yuridik (`01 123 ABC`) shaxs qoliplari, 14 hudud kodi tekshiruvi, bir belgi farq qilgan raqamni taklif qilish.
 3. **Ro‘yxatni avtomatik tahlil.** Excel, CSV va Word (.docx) fayldan raqam ustuni topiladi; bo‘sh, noto‘g‘ri formatli, hududi mavjud bo‘lmagan va takror qatorlar ajratiladi; qarz summasi va hududlar kesimi hisoblanadi.
 4. **Sharoitga moslashuv.** Kadr yorug‘ligi o‘lchanib, qorong‘ida chiroq taklif qilinadi; interfeys faslga qarab o‘zgaradi; ma’lumot rolga qarab cheklanadi.
@@ -78,7 +87,8 @@ Ijrochi telefon kamerasini avtomobil raqamiga tutadi. Ilova raqamni telefonning 
 - Ochiq ro‘yxatdan o‘tish yo‘q: hisobni faqat administrator ochadi, vaqtinchalik parol birinchi kirishda almashtiriladi.
 - 5 marta xato parol — hisob bloklanadi. Login va parollar ekranda xiralashtiriladi.
 - Tekshiruvchi roli faqat «Topildi / Topilmadi» ni ko‘radi, shaxsiy ma’lumotni emas.
-- Android ilovada **internet ruxsati yo‘q** (yagona ruxsat — tebranish), tashqi sahifaga o‘tish bloklangan, zaxira nusxa o‘chirilgan.
+- Android ilova faqat o‘z serveriga (`https://markazcrm.uz/mibapi/`, HTTPS) so‘rov yuboradi: boshqa barcha manzillar ilova ichida bloklanadi, tashqi sahifaga o‘tish taqiqlangan, zaxira nusxa o‘chirilgan.
+- Serverda parollar bcrypt xeshi, tokenlarning SHA-256 xeshi saqlanadi; bloklangan yoki o‘chirilgan xodim barcha qurilmalarda bir necha soniyada chiqarib yuboriladi.
 
 ## Repozitoriy tuzilishi
 

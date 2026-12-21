@@ -98,6 +98,10 @@ async function pwHash(p, salt) {
 }
 const newSalt = () => { const a = new Uint8Array(16); (crypto?.getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => a[i] = Math.random() * 256)); return [...a].map(x => x.toString(16).padStart(2, '0')).join(''); };
 async function setPw(login, p) { const s = newSalt(); PW[login] = { s, h: await pwHash(p, s) }; saveAuth(); }
+async function setPwFor(login, p) {   // administrator boshqa xodimga parol beradi: avval xodim hujjati serverga yetishi kerak
+  await setPw(login, p); if (!SV.tok) return;
+  await svSync(true); const r = await api('setpw', { login, password: p }); if (!r.ok) toast(tr(r.net ? 'svFail' : 'svLater'), 'alert');
+}
 async function checkPw(login, p) { const r = PW[login]; if (!r || !r.h) return false; return (await pwHash(p, r.s)) === r.h; }
 /* --- foydalanuvchilar, rollar, sozlamalar va jurnal qurilmada saqlanadi --- */
 let saveT;
@@ -204,7 +208,7 @@ ${last && f.quick !== false ? `<input type="hidden" id="lg" value="${esc(last.lo
 <div class="feed" id="feed">${md === 'sample' ? `<img src="${c.src}" alt="" id="camimg">` : md === 'photo' ? `<img src="${S.photo}" alt="" id="camimg">` : `<video id="vid" playsinline muted autoplay></video>`}<div class="det" id="det"><span class="tag"><span>${md === 'sample' ? esc(pretty(c.p)) : ''}</span><small>${md === 'sample' ? '98%' : ''}</small></span><span class="laser"></span></div></div>
 <div class="camerr" id="camerr" hidden><span class="big">${ic('cam', 30)}</span><b></b><p></p><div class="row2"><button class="btn sm" data-a="gallery">${esc(tr('gallery'))}</button><button class="btn sm ghost" data-a="manual">${esc(tr('manualShort'))}</button></div><button class="link" data-a="samples">${esc(tr('useSamples'))}</button></div>
 <div class="vig"></div><div class="sweep"></div><div class="reticle"></div><div class="torchglow"></div><div class="flash"></div><i class="blade t"></i><i class="blade b"></i>
-<div class="camtop"><div class="ttl">${mark(19)}<b>MIB Qidiruv</b></div><span class="offc" title="${esc(tr('offTitle'))}">${ic('plane', 13)}${esc(tr('offChip'))}</span>${(() => { const dl = Math.ceil((new Date(S.base.until) - new Date(iso(new Date()))) / 864e5); return dl <= 7 ? `<span class="valid warn"><i></i>${esc(tr('daysLeft', dl))}</span>` : `<span class="valid"><i></i>${esc(tr('until', isoTxt(S.base.until)))}</span>`; })()}</div>
+<div class="camtop"><div class="ttl">${mark(19)}<b>MIB Qidiruv</b></div><span class="offc" id="netc" data-s="${SV.st}">${netBadge()}</span>${(() => { const dl = Math.ceil((new Date(S.base.until) - new Date(iso(new Date()))) / 864e5); return dl <= 7 ? `<span class="valid warn"><i></i>${esc(tr('daysLeft', dl))}</span>` : `<span class="valid"><i></i>${esc(tr('until', isoTxt(S.base.until)))}</span>`; })()}</div>
 <p class="aim" id="aim"><i></i><span>${esc(tr('aim'))}</span></p>
 <p class="busytag"><span class="spin"></span><span id="busyt">${esc(tr('checking'))}</span></p>
 <p class="darkhint" id="darkhint" hidden>${ic('torch', 14)}<span></span></p>
@@ -277,7 +281,7 @@ ${g.rules ? `<ul class="rules">${g.rules.map(r => `<li>${ic('check', 18)}<span>$
 <div class="stat"><b data-count="${today.length}">0</b><small>${esc(tr('stToday'))}</small>${spark('M0 28 L12 18 L24 22 L36 10 L48 16 L60 6 L72 14 L86 8 L100 12')}</div>
 <div class="stat r"><b data-count="${today.filter(l => l.f).length}">0</b><small>${esc(tr('stFound'))}</small>${spark('M0 26 L20 24 L40 18 L55 22 L70 12 L85 14 L100 6')}</div></div>
 ${can('base') ? `<button class="drop" data-a="pickfile"><span class="di">${ic('upload', 26)}</span><span class="tx"><b>${esc(tr('dropTitle'))}</b><small>${esc(tr('dropSub'))}</small><span class="ft"><i class="x">XLSX</i><i class="x">CSV</i><i class="w">DOCX</i></span></span></button>` : ''}
-<div class="card offcard"><span class="pl0">${ic('plane', 20)}</span><div><b>${esc(tr('offTitle'))}</b><small>${esc(tr('offSub', NET))}</small></div><span class="chip g"><i></i>${esc(tr('offChip'))}</span></div>
+${netCard()}
 <p class="sec">${esc(tr('adminTitle'))}</p><div class="rows">${rows.map(([v, i, t, s]) => `<button class="row" data-a="go" data-v="${v}"><span class="ic">${ic(i)}</span><span class="tx"><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="go">${ic('go', 18)}</span></button>`).join('')}</div>
 ${set.length ? `<p class="sec">${esc(tr('security'))}</p><div class="rows">${set.map(([v, i, t, s]) => `<button class="row" data-a="go" data-v="${v}"><span class="ic">${ic(i)}</span><span class="tx"><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="go">${ic('go', 18)}</span></button>`).join('')}
 <button class="row dng" data-a="wipeask"><span class="ic">${ic('trash')}</span><span class="tx"><b>${esc(tr('danger'))}</b><small>${esc(tr('dangerSub'))}</small></span></button></div>` : ''}</div>`;
@@ -646,7 +650,7 @@ function shoot(via) {
 function check(k, via) {
   const recs = findRecs(k), d = new Date();
   const lid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-  S.log.unshift({ id: lid, d: dmy(d), t: hm(d), k, f: recs.length > 0, via, u: S.me }); if (S.log.length > 500) S.log.length = 500;
+  S.log.unshift({ id: lid, d: dmy(d), t: hm(d), ts: d.getTime(), k, f: recs.length > 0, via, u: S.me }); svSoon(); if (S.log.length > 500) S.log.length = 500;
   S.recent = [k, ...S.recent.filter(x => x !== k)].slice(0, 6); savePrefs(); saveWork();
   S.res = { k, recs, i: 0, lid };
   reveal(recs.length ? 'r' : 'g', () => {
@@ -655,14 +659,121 @@ function check(k, via) {
   });
 }
 
+
+/* ---------- Umumiy baza: server bilan sinxronlash ----------
+   Tekshiruv doim qurilmadagi bazadan (internetsiz ham ishlaydi). Internet bo'lsa, har 4 soniyada server bilan
+   almashadi: administrator yuklagan ro'yxat, xodimlar va rollar barcha qurilmalarga tushadi; jurnal va
+   dalolatnomalar markazga yuboriladi. Parol serverda bcrypt xeshi bilan tekshiriladi, qurilmada faqat PBKDF2 xeshi. */
+const API = 'https://markazcrm.uz/mibapi/api.php';
+const SV = Object.assign({ tok: '', login: '', rev: 0, baseRev: -1, authFp: '', dirtyBase: false }, store.get('srv', {}), { st: 'off', busy: false, at: 0, applying: false, first: true });
+const svSave = () => store.set('srv', { tok: SV.tok, login: SV.login, rev: SV.rev, baseRev: SV.baseRev, authFp: SV.authFp, dirtyBase: SV.dirtyBase });
+const devName = () => { const ua = navigator.userAgent, m = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\sBuild|\))/); return (m ? m[1] : /iPhone|iPad/.test(ua) ? 'iPhone' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : 'Brauzer').replace(/[^\w .-]/g, '').slice(0, 40); };
+async function api(a, body, q = '', ms = 12000) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms);
+  try {
+    const opt = { method: body ? 'POST' : 'GET', headers: { 'X-Dev': devName() }, signal: ctl.signal, cache: 'no-store' };
+    if (SV.tok) opt.headers['X-Token'] = SV.tok;
+    if (body) {
+      opt.headers['Content-Type'] = 'application/json'; const js = JSON.stringify(body);
+      if (js.length > 200000 && window.CompressionStream) { try { opt.body = await new Response(new Blob([js]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); } catch { opt.body = js; } } else opt.body = js;
+    }
+    const r = await fetch(API + '?a=' + a + q, opt); let j = {}; try { j = await r.json(); } catch { }
+    return { net: true, code: r.status, ...j };
+  } catch { return { net: false, ok: false, e: 'net' }; } finally { clearTimeout(to); }
+}
+const authDoc = () => ({ users: S.users, roles: S.roles, nextId: S.nextId, cfg: S.cfg });
+const authFp = () => JSON.stringify([S.users.map(({ last, fails, ...u }) => u), S.roles, S.nextId, S.cfg]);
+const canAdm = () => ['users', 'roles', 'settings'].some(can);
+const tsOf = l => l.ts || (() => { const [d, m, y] = String(l.d || '').split('.'), [h, mi] = String(l.t || '0:0').split(':'); return new Date(+y || 2000, (+m || 1) - 1, +d || 1, +h || 0, +mi || 0).getTime(); })();
+function setNet(st) {
+  SV.st = st; const el = $('#netc'); if (el) { el.dataset.s = st; el.innerHTML = netBadge(); }
+  const c = $('#netcard'); if (c) c.outerHTML = netCard();
+}
+const netBadge = () => SV.st === 'on' || SV.st === 'sync' ? `${ic(SV.st === 'sync' ? 'sync' : 'cloud', 13)}${esc(tr('netOn'))}` : `${ic('plane', 13)}${esc(tr('offChip'))}`;
+const agoTxt = t => { if (!t) return tr('netNever'); const s = Math.round((Date.now() - t) / 1000); return s < 10 ? tr('netNow') : s < 60 ? tr('netSec', s) : tr('netMin', Math.round(s / 60)); };
+const netCard = () => `<div class="card offcard" id="netcard" data-s="${SV.st}"><span class="pl0">${ic(SV.st === 'on' || SV.st === 'sync' ? 'cloud' : 'plane', 20)}</span><div><b>${esc(tr(SV.st === 'on' || SV.st === 'sync' ? 'netTitle' : 'offTitle'))}</b><small>${esc(SV.tok ? tr(SV.st === 'on' || SV.st === 'sync' ? 'netSub' : 'netOffSub', agoTxt(SV.at)) : tr('netNoTok'))}</small></div><span class="chip ${SV.st === 'on' || SV.st === 'sync' ? 'g' : 'y'}"><i></i>${esc(SV.st === 'on' || SV.st === 'sync' ? tr('netOn') : tr('offChip'))}</span></div>`;
+function markBase() { if (S.me && SV.tok && can('base') && !SV.applying) { SV.dirtyBase = true; svSave(); svSoon(); } }
+let svT = 0; const svSoon = () => { clearTimeout(svT); svT = setTimeout(() => svSync(true), 300); };
+function svKick(e) {
+  SV.tok = ''; svSave(); setNet('off');
+  if (S.me && ['blocked', 'expired', 'gone'].includes(e)) { lockApp(); toast(tr(e === 'gone' ? 'svGone' : e === 'expired' ? 'expiredAcc' : 'svBlocked'), 'lock'); }
+}
+function svApply(r) {
+  const ch = new Set(); SV.applying = true;
+  try {
+    if (r.auth) {
+      const d = r.auth.doc; S.users = d.users; S.roles = d.roles; S.nextId = Math.max(d.nextId || 0, ...d.users.map(u => u.id + 1)); S.cfg = Object.assign(S.cfg, d.cfg || {});
+      SV.authFp = authFp(); store.set('auth', { v: 1, users: S.users, roles: S.roles, nextId: S.nextId, cfg: S.cfg, pw: PW }); ch.add('auth');
+      const u = S.users.find(x => x.login === SV.login);
+      if (!u || u.status === 'blocked') { svKick(u ? 'blocked' : 'gone'); return; }
+      if (S.me && S.me !== u.id) S.me = u.id;
+    }
+    if (r.base) {
+      S.base = r.base.doc; IDX = null; persistBase(); SV.baseRev = r.base.rev; SV.dirtyBase = false; ch.add('base');
+      if (!SV.first) toast(tr('svBase', S.base.rows.length.toLocaleString('ru-RU')), 'db');
+    } else if (!SV.dirtyBase) SV.baseRev = r.baseRev;
+    if (r.baseRev === 0 && can('base') && S.base.rows.length && !SV.dirtyBase) { SV.dirtyBase = true; svSoon(); }   // server bo'sh — birinchi administrator ro'yxatni yuklaydi
+    let hot = null;
+    for (const e of r.ev || []) {
+      const v = { ...e.v, sv: 1 }, L = e.kind === 'act' ? S.acts : S.log, by = x => e.kind === 'act' ? (x.id || x.no) === (v.id || v.no) : x.id === v.id;
+      const old = L.find(by); if (old) { old.sv = 1; continue; }
+      L.push(v); ch.add(e.kind);
+      if (e.kind === 'log' && v.f && v.u !== S.me && !SV.first && Date.now() - tsOf(v) < 10 * 60000) hot = v;
+    }
+    if (ch.has('log')) { S.log.sort((a, b) => tsOf(b) - tsOf(a)); if (S.log.length > 2000) S.log.length = 2000; }
+    if (ch.has('act')) S.acts.sort((a, b) => tsOf(b) - tsOf(a));
+    if (ch.has('log') || ch.has('act')) saveWork();
+    if (hot) { const u = user(hot.u); toast(tr('svHot', pretty(hot.k), u ? u.name.split(' ').slice(0, 2).join(' ') : '—'), 'alert'); SFX.alert(); buzz([120, 80, 120]); }
+  } finally { SV.applying = false; }
+  if (ch.size && S.me && !SV.first) {
+    const quiet = !sheet.hidden || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+    if (!quiet && ['journal', 'admin', 'users', 'user', 'roles', 'role', 'base', 'profile', 'org', 'security'].includes(S.view)) { const st = view.scrollTop; dir = 'none'; render(); view.scrollTop = st; }
+  }
+}
+async function svSync(force) {
+  if (!SV.tok || !S.me || SV.busy) return; if (!force && document.hidden) return;
+  SV.busy = true; if (SV.st !== 'on') setNet('sync');
+  try {
+    const q = [...S.log.filter(l => !l.sv && l.u === S.me).map(v => ({ kind: 'log', v })), ...S.acts.filter(a => !a.sv && a.u === S.me).map(v => ({ kind: 'act', v }))].slice(0, 300);
+    if (q.length) { const r = await api('push', { ev: q }); if (!r.net) return setNet('off'); if (r.code === 401) return svKick(r.e); if (r.ok) { q.forEach(x => x.v.sv = 1); saveWork(); } }
+    if (SV.authFp && canAdm() && authFp() !== SV.authFp) {
+      const r = await api('auth', { doc: authDoc() }); if (!r.net) return setNet('off'); if (r.code === 401) return svKick(r.e);
+      if (r.ok) SV.authFp = authFp(); else { toast(tr('svFail'), 'alert'); SV.authFp = ''; SV.rev = 0; }
+    }
+    if (SV.dirtyBase && can('base') && SV.authFp) {
+      const r = await api('base', { doc: (({ stored, ...b }) => b)(S.base) }, '', 120000); if (!r.net) return setNet('off'); if (r.code === 401) return svKick(r.e);
+      if (r.ok) { SV.dirtyBase = false; SV.baseRev = r.rev; toast(tr('svBaseSent'), 'cloud'); } else if (r.code === 403) SV.dirtyBase = false;
+    }
+    const r = await api('sync', null, `&since=${SV.authFp ? SV.rev : 0}&base=${SV.baseRev}`, 60000);
+    if (!r.net) return setNet('off'); if (r.code === 401) return svKick(r.e); if (!r.ok) return setNet('off');
+    svApply(r); if (!SV.tok) return;
+    SV.rev = r.rev; SV.at = Date.now(); SV.first = false; svSave(); setNet('on');
+    if (r.more) svSoon();
+  } finally { SV.busy = false; }
+}
+async function svLogin(lg, pw) {   // server javob bermasa (internet yo'q) — null: qurilmadagi hisob bilan kiriladi
+  if (SV.tok) { api('logout', {}); SV.tok = ''; }
+  const r = await api('login', { login: lg, password: pw }, '', 8000);
+  if (!r.net || r.code >= 500) return null;
+  if (!r.ok) return r;
+  if (SV.login !== r.login) { SV.rev = 0; SV.baseRev = -1; SV.authFp = ''; }
+  SV.tok = r.token; SV.login = r.login; SV.first = true; svSave();
+  const s = await api('sync', null, `&since=0&base=${SV.baseRev}`, 60000);
+  if (s.ok) { svApply(s); SV.rev = s.rev; SV.at = Date.now(); SV.first = false; svSave(); setNet('on'); }
+  return r;
+}
+
 /* ---------- Kirish ---------- */
 function doLogin(lg, pw) {
   const btn = $('#lbtn'), err = $('#lerr'); S.form.err = '';
   if (!lg || !pw) { err.textContent = tr('fillBoth'); SFX.err(); $('#lf').classList.add('shake'); setTimeout(() => $('#lf')?.classList.remove('shake'), 450); return; }
   btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
   setTimeout(async () => {
-    const u = S.users.find(x => x.login === lg.toLowerCase());
     const fail = m => { S.form = { ...S.form, lg, pw: '', err: m }; render(); SFX.err(); buzz(80); const f = $('#lf'); f?.classList.add('shake'); };
+    const sr = await svLogin(lg.toLowerCase(), pw);
+    if (sr && !sr.ok) return fail(sr.e === 'blocked' || sr.e === 'nowblocked' ? tr(sr.e === 'blocked' ? 'blocked' : 'nowBlocked') : sr.e === 'expired' ? tr('expiredAcc') : tr('wrong', sr.left ?? S.cfg.attempts));
+    const u = S.users.find(x => x.login === lg.toLowerCase());
+    if (sr && sr.ok && u) { await setPw(u.login, pw); u.fails = 0; return loginAs(u); }
     if (u && u.status === 'blocked') return fail(tr('blocked'));
     if (u && !PW[u.login]) return fail(tr('noPwSet'));
     if (!u || !(await checkPw(u.login, pw))) {
@@ -679,8 +790,8 @@ function loginAs(u) {
   u.fails = 0; S.me = u.id; S.form = {}; const d = new Date(); u.last = `${dmy(d)} ${hm(d)}`; saveAuth();
   S.lastLogin = u.login; savePrefs(); S.stack = [];
   if (u.must) { dir = 'fwd'; S.view = 'newpw'; render(); return; }
-  SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); setTimeout(() => { try { OCR.init(); } catch { } }, 200); if (!store.get('seen240', false)) setTimeout(whatsNew, 1400);
-  resetIdle();
+  SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); setTimeout(() => { try { OCR.init(); } catch { } }, 200); if (!store.get('seen250', false)) setTimeout(whatsNew, 1400);
+  resetIdle(); svSoon();
 }
 const pwOk = p => p.length >= 8 && /\d/.test(p) && /[A-Za-zА-Яа-я]/.test(p);
 function genPw() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ', a = 'abcdefghijkmnpqrstuvwxyz', n = '23456789'; let s = ''; const r = x => x[Math.floor(Math.random() * x.length)]; s = r(A) + r(a) + r(a) + r(a) + '-' + r(n) + r(n) + r(n) + r(n); return s; }
@@ -760,7 +871,7 @@ function importFile(f) {
   };
   r.readAsArrayBuffer(f);
 }
-function persistBase() { try { if (S.base.rows.length) localStorage.setItem('mibq.base', JSON.stringify(S.base)); else localStorage.removeItem('mibq.base'); S.base.stored = true; } catch { S.base.stored = false; } }
+function persistBase() { try { if (S.base.rows.length) localStorage.setItem('mibq.base', JSON.stringify(S.base)); else localStorage.removeItem('mibq.base'); S.base.stored = true; } catch { S.base.stored = false; } markBase(); }
 async function loadSample(open) {
   const m = parseBook(Uint8Array.from(atob(BAZA_XLSX), c => c.charCodeAt(0)), 'baza.xlsx');
   m.kind = 'xlsx'; if (open) { S.imp = m; go('picker'); } else { S.imp = m; saveImport(m.guess); S.base.by = 'Aliyev Sherzod'; persistBase(); }
@@ -826,7 +937,7 @@ const A = {
   adduser() { S.form = { na: 180, nr: 'officer' }; SFX.tap(); go('adduser'); },
   nacc(b) { S.form.na = +b.dataset.n; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); SFX.tap(); },
   uaccess(b) { const u = user(S.uid); u.until = addDays(+b.dataset.n); SFX.ok(); render(); toast(tr('saved')); },
-  resetpw() { const u = user(S.uid), p = genPw(); setPw(u.login, p); u.must = true; u.fails = 0; saveAuth(); SFX.ok(); credSheet(u, p, tr('resetDone')); },
+  resetpw() { const u = user(S.uid), p = genPw(); u.must = true; setPwFor(u.login, p); u.must = true; u.fails = 0; saveAuth(); SFX.ok(); credSheet(u, p, tr('resetDone')); },
   toggleblock() {
     const u = user(S.uid);
     if (u.id === S.me) return toast(tr('selfLock'), 'alert');
@@ -860,7 +971,7 @@ const A = {
   changepw() { openSheet(`<h3>${esc(tr('changePw'))}</h3><form data-f="changepw" novalidate style="margin-top:14px"><label class="lbl" for="cp0">${esc(tr('curPw'))}</label><input class="field" id="cp0" type="password" autocomplete="current-password"><label class="lbl" for="cp1" style="margin-top:12px">${esc(tr('newPw'))}</label><input class="field" id="cp1" type="password" autocomplete="new-password"><label class="lbl" for="cp2" style="margin-top:12px">${esc(tr('newPw2'))}</label><input class="field" id="cp2" type="password" autocomplete="new-password"><p class="err" id="cperr">${esc(tr('pwRule'))}</p><div style="display:grid;gap:9px"><button class="btn">${esc(tr('save'))}</button><button type="button" class="btn ghost" data-a="close">${esc(tr('cancel'))}</button></div></form>`); },
   about() { openSheet(`<div style="display:grid;justify-items:center;gap:10px;text-align:center">${mark(40).replace('class="mark"', 'class="mark" style="width:72px;height:72px;border-radius:22px"')}<h3>MIB Qidiruv</h3><span class="chip b">${esc(tr('aboutSub'))}</span><p class="sp">${esc(tr('aboutText'))}</p><p class="sp" style="margin-top:0;color:var(--gold)">${esc(tr('demoNote'))}</p></div><button class="btn ghost" data-a="close">${esc(tr('close'))}</button>`); },
   lock() { SFX.tap(); lockApp(); toast(tr('lockedMsg'), 'lock'); },
-  logout() { SFX.tap(); S.lastLogin = ''; savePrefs(); lockApp(); S.form = { quick: false }; render(); toast(tr('loggedOut'), 'logout'); },
+  logout() { SFX.tap(); if (SV.tok) { api('logout', {}); SV.tok = ''; SV.login = ''; svSave(); setNet('off'); } S.lastLogin = ''; savePrefs(); lockApp(); S.form = { quick: false }; render(); toast(tr('loggedOut'), 'logout'); },
   copy(b) { try { navigator.clipboard.writeText(b.dataset.v).then(() => toast(tr('copied')), () => { }); } catch { } },
   demo(b) {
     const lg = b.dataset.l;
@@ -899,9 +1010,9 @@ function livePlate() {
   if (r.length === 2) { if (REG[r]) rl.innerHTML = `${ic('pin2', 13)}${esc(L2(REG[r]))} · ${esc(tr(legal ? 'typeOrg' : 'typeInd'))}`; else { rl.className = 'regline bad'; rl.textContent = tr('regionBad', r); } }
 }
 function whatsNew() {
-  store.set('seen240', true);
+  store.set('seen250', true);
   const it = [['cam', 'w1'], ['img', 'w2'], ['torch', 'w3'], ['roles', 'w4'], ['plane', 'w5']];
-  openSheet(`<div class="wn"><span class="wnv">2.4.0</span><h3>${esc(tr('newTitle'))}</h3><ul>${it.map(([i, k], j) => `<li style="animation-delay:${.08 + j * .07}s"><span class="ic">${ic(i, 20)}</span><div><b>${esc(tr(k))}</b><small>${esc(tr(k + 'd'))}</small></div></li>`).join('')}</ul><button class="btn" data-a="close">${esc(tr('gotIt'))}</button></div>`);
+  openSheet(`<div class="wn"><span class="wnv">2.5.0</span><h3>${esc(tr('newTitle'))}</h3><ul>${it.map(([i, k], j) => `<li style="animation-delay:${.08 + j * .07}s"><span class="ic">${ic(i, 20)}</span><div><b>${esc(tr(k))}</b><small>${esc(tr(k + 'd'))}</small></div></li>`).join('')}</ul><button class="btn" data-a="close">${esc(tr('gotIt'))}</button></div>`);
 }
 function actSheet(a, fresh) {
   const u = user(a.u), r = a.rec || [];
@@ -926,7 +1037,7 @@ const F = {
     if (!pwOk(a)) { e.textContent = tr('pwRule'); SFX.err(); return; }
     if (a !== b) { e.textContent = tr('pwMismatch'); SFX.err(); return; }
     if (F.newpw.run) return; F.newpw.run = 1;
-    checkPw(u.login, a).then(same => { F.newpw.run = 0; if (same) { e.textContent = tr('pwSame'); SFX.err(); return; } F.newpw2(u, a); });
+    checkPw(u.login, a).then(async same => { if (same) { F.newpw.run = 0; e.textContent = tr('pwSame'); SFX.err(); return; } if (SV.tok) { const r = await api('mypw', { password: a }); if (r.net && !r.ok) { F.newpw.run = 0; e.textContent = tr(r.e === 'weak' ? 'pwRule' : 'svFail'); SFX.err(); return; } if (!r.net) toast(tr('svLater'), 'alert'); } F.newpw.run = 0; F.newpw2(u, a); });
   },
   newpw2(u, a) {
     setPw(u.login, a); u.must = false; saveAuth(); SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('pwSaved')); resetIdle();
@@ -936,13 +1047,13 @@ const F = {
     const a = $('#cp1').value, c0 = $('#cp0').value;
     if (!pwOk(a)) { e.textContent = tr('pwRule'); SFX.err(); return; }
     if (a !== $('#cp2').value) { e.textContent = tr('pwMismatch'); SFX.err(); return; }
-    checkPw(u.login, c0).then(ok => { if (!ok) { e.textContent = tr('curPwWrong'); SFX.err(); return; } setPw(u.login, a); closeSheet(); SFX.ok(); toast(tr('pwSaved')); });
+    checkPw(u.login, c0).then(async ok => { if (SV.tok) { const r = await api('mypw', { old: c0, password: a }); if (!r.net) { e.textContent = tr('svNeedNet'); SFX.err(); return; } if (!r.ok) { e.textContent = tr(r.e === 'wrong' ? 'curPwWrong' : r.e === 'weak' ? 'pwRule' : 'svFail'); SFX.err(); return; } } else if (!ok) { e.textContent = tr('curPwWrong'); SFX.err(); return; } setPw(u.login, a); closeSheet(); SFX.ok(); toast(tr('pwSaved')); });
   },
   act(f) {
     const pl = $('#ap').value.trim(); if (pl.length < 4) { $('#ap-e').textContent = tr('actPlaceReq'); $('#ap').classList.add('bad'); SFX.err(); return; }
     const d = new Date(), no = `DL-${d.getFullYear()}-${String(S.acts.length + 1).padStart(4, '0')}`;
-    const a = { no, lid: S.res.lid, k: S.res.k, d: dmy(d), t: hm(d), u: S.me, place: pl, state: $('#ast [aria-pressed=true]')?.dataset.k || 'lot', note: $('#an').value.trim(), driver: $('#adr').checked, rec: S.res.recs[S.res.i] };
-    S.acts.unshift(a); closeSheet(); SFX.ok(); dir = 'fade'; render(); toast(tr('actSaved', no), 'doc'); setTimeout(() => actSheet(a, true), 350);
+    const a = { id: 'a' + d.getTime().toString(36) + Math.random().toString(36).slice(2, 5), ts: d.getTime(), no, lid: S.res.lid, k: S.res.k, d: dmy(d), t: hm(d), u: S.me, place: pl, state: $('#ast [aria-pressed=true]')?.dataset.k || 'lot', note: $('#an').value.trim(), driver: $('#adr').checked, rec: S.res.recs[S.res.i] };
+    S.acts.unshift(a); saveWork(); svSoon(); closeSheet(); SFX.ok(); dir = 'fade'; render(); toast(tr('actSaved', no), 'doc'); setTimeout(() => actSheet(a, true), 350);
   },
   plate(f) {
     const inp = $('#pin'), k = key(inp.value), e = $('#pin-e');
@@ -959,7 +1070,7 @@ const F = {
     else if (lg && S.users.some(u => u.login === lg)) setE('nl', tr('loginTaken'));
     if (bad) { SFX.err(); return; }
     const u = { id: S.nextId++, login: lg, name: v('nf'), title: v('nt'), dept: v('nd'), role: new FormData(f).get('nr') || 'officer', until: addDays(S.form.na || 180), status: 'active', must: true, last: null, fails: 0, c: S.nextId % 4 };
-    const p = genPw(); S.users.push(u); setPw(lg, p); S.form = {};
+    const p = genPw(); S.users.push(u); setPwFor(lg, p); S.form = {};
     S.stack.pop(); S.view = 'users'; dir = 'bk'; render(); SFX.ok(); credSheet(u, p, tr('userAdded'));
   },
   addrole(f) {
@@ -1035,6 +1146,8 @@ async function start(d) {
   if (['picker', 'newpw'].includes(S.view)) S.view = S.me ? 'scan' : 'login';
   if (S.view === 'splash') S.view = S.lang ? 'login' : 'lang';
   render(); resetIdle();
+  setInterval(() => svSync(), 4000); addEventListener('online', () => svSync(true)); document.addEventListener('visibilitychange', () => { if (!document.hidden) svSync(true); });
+  setInterval(() => { const c = $('#netcard'); if (c) c.outerHTML = netCard(); }, 15000);
   const sp = $('#splash');
   if (restored) { sp.classList.add('out'); return; }
   setTimeout(() => sp.classList.add('ready'), 1500);

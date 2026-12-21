@@ -43,6 +43,7 @@ public class MainActivity extends Activity {
         MIME.put("webp", "image/webp"); MIME.put("mp4", "video/mp4"); MIME.put("woff2", "font/woff2"); MIME.put("xlsx", "application/octet-stream");
     }
 
+    private static final String API_HOST = "markazcrm.uz";
     private WebResourceResponse asset(Uri u) {
         if (u == null || !HOST.equals(u.getHost())) return null;
         String path = u.getPath();
@@ -86,7 +87,10 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-                return asset(r.getUrl());
+                Uri u = r.getUrl(); String h = u == null ? null : u.getHost();
+                if (API_HOST.equals(h) && "https".equals(u.getScheme()) && u.getPath() != null && u.getPath().startsWith("/mibapi/")) return null; // faqat o'z serveri (HTTPS)
+                if (!HOST.equals(h)) return notFound(); // boshqa hech qayerga so'rov ketmaydi
+                return asset(u);
             }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, String url) {
