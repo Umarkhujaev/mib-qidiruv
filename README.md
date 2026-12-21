@@ -9,7 +9,7 @@
 |---|---|---|
 | Veb-sayt | https://mibqidiruv.markazcrm.uz | <img src="docs/qr/sayt.png" width="120" alt="Sayt QR"> |
 | Ilova prototipi (brauzerda) | https://mibqidiruv.markazcrm.uz/ilova/ | <img src="docs/qr/ilova.png" width="120" alt="Ilova QR"> |
-| Android ilova (APK 2.3.0, 20 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.3.0.apk<br>yoki [dist/MIB_Qidiruv_2.3.0.apk](dist/MIB_Qidiruv_2.3.0.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
+| Android ilova (APK 2.4.0, 20 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.4.0.apk<br>yoki [dist/MIB_Qidiruv_2.4.0.apk](dist/MIB_Qidiruv_2.4.0.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
 | Ochiq kod | https://github.com/Umarkhujaev/mib-qidiruv | <img src="docs/qr/github.png" width="120" alt="GitHub QR"> |
 
 <p>
@@ -19,6 +19,14 @@
 <img src="sayt/shots/rollar.jpg" width="200" alt="Rollar ekrani">
 </p>
 
+
+## 2.4.0 versiyada nima yangi (21.12.2026) — kamera va galereya o'qishi
+
+- **Kamera bilan suratga olinganda raqam o'qiladi.** Tugma bosilganda butun kadr muzlatiladi va galereyadagi rasm kabi to'liq tekshiriladi: raqam joyi topiladi, raqam o'qiladi va ro'yxat bilan solishtiriladi. Avval o'qish moduli tayyor bo'lmasa qo'lda kiritish oynasi ochilib qolardi — endi «yuklanmoqda» ko'rsatilib, natija kutiladi.
+- **Hudud kodi (01, 50 …) yo'qolmaydi.** Raqam belgisining chap qismidagi hudud kodi alohida bo'lak bo'lib qolsa ham, asosiy qism bilan birlashtirib o'qiladi.
+- **Jonli skaner raqamni kadrning istalgan joyida topadi** va uning ustiga ramka chizadi; bir xil raqam ikki marta o'qilsa yoki bazada bo'lsa — darhol natija.
+- **Galereya rasmi asl o'lchamda o'qiladi** (joy kichraytirilgan nusxada topiladi), qiyshiq surat to'g'rilanadi. Bir necha usulda o'qib, ovoz berish bilan eng ishonchli natija tanlanadi; raqamga o'xshamagan joylarga vaqt sarflanmaydi.
+- Tekshiruv natijalari (sinov rasmlari, kompyuterda): jonli kamera — ~1 s, suratga olish — ~2,5 s, bitta mashinali rasm — 0,1–1,5 s.
 
 ## 2.3.0 versiyada nima yangi (21.12.2026) — tezlik
 

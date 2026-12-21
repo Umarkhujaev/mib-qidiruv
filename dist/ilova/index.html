@@ -267,7 +267,8 @@ nav.tabs button[aria-current]::before{content:"";position:absolute;top:-9px;left
 .cam.m-live .feed,.cam.m-photo .feed{animation:none;inset:0}
 .cam.m-photo .feed img{object-fit:contain;background:#000}
 .cam.m-live .reticle{width:84%;height:auto;aspect-ratio:3.1/1;top:52%;opacity:1!important;transform:translate(-50%,-50%)!important}
-.cam.m-live .det,.cam.m-photo .det{left:8%!important;width:84%!important;top:calc(52% - 13.5%)!important;height:27%!important;transform:none}
+.cam.m-photo .det{left:8%!important;width:84%!important;top:calc(52% - 13.5%)!important;height:27%!important;transform:none}
+.cam.m-live .det{left:8%;width:84%;top:38.5%;height:27%;transform:none;transition:opacity .25s,left .18s,top .18s,width .18s,height .18s}
 .cam.m-live .det{opacity:0}.cam.m-live .det.on{opacity:1}
 .cam.snap .flash{animation:flash .3s ease-out}
 .camerr{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(3,8,25,.92)}
@@ -961,6 +962,12 @@ const T = {
   addRole: ['Yangi rol qo‘shish', 'Добавить роль'], roleNameL: ['Rol nomi', 'Название роли'], roleNamePh: ['Masalan: Navbatchi inspektor', 'Например: Дежурный инспектор'],
   createRole: ['Rolni yaratish', 'Создать роль'], roleExists: ['Bunday nomli rol bor', 'Роль с таким названием уже есть'], roleCreated: ['Rol yaratildi va saqlandi', 'Роль создана и сохранена'],
   delRole: ['Rolni o‘chirish', 'Удалить роль'], roleDeleted: ['Rol o‘chirildi', 'Роль удалена'], roleInUse: ['Bu rolda xodimlar bor — avval ularni boshqa rolga o‘tkazing', 'В роли есть сотрудники — сначала смените им роль'],
+  camWait: ['Kamera hali ochilmadi — bir soniya kuting', 'Камера ещё не готова — подождите секунду'],
+  w1: ['Haqiqiy kamera', 'Настоящая камера'], w1d: ['Suratga olish tugmasi kadrni muzlatib, undagi raqamni hudud kodi bilan birga o‘qiydi va ro‘yxat bilan solishtiradi. Jonli rejimda raqam o‘zi topiladi.', 'Кнопка съёмки замораживает кадр, читает номер вместе с кодом региона и сверяет со списком. В живом режиме номер находится сам.'],
+  w2: ['Galereyadan rasm', 'Фото из галереи'], w2d: ['Rasmdagi bir nechta raqam ham o‘qiladi va ro‘yxat bilan solishtiriladi.', 'Читаются и несколько номеров на снимке, все сверяются со списком.'],
+  w3: ['Chiroq', 'Фонарик'], w3d: ['Qorong‘ida telefon fonarini yoqadi.', 'В темноте включает фонарик телефона.'],
+  w4: ['Rollar va xodimlar saqlanadi', 'Роли и сотрудники сохраняются'], w4d: ['Yangi rol va xodim ilova qayta ochilganda ham ishlaydi.', 'Новые роли и сотрудники работают и после перезапуска.'],
+  w5: ['Internetsiz va tez', 'Без интернета и быстро'], w5d: ['Raqam qurilmaning o‘zida o‘qiladi; qidiruv indeks bo‘yicha — katta ro‘yxatda ham bir zumda.', 'Номер распознаётся на устройстве; поиск по индексу — мгновенно даже в большом списке.'],
   introBtn: ['Tizimga kirish', 'Войти в систему'], introProto: ['Prototip · rasmiy resurs emas', 'Прототип · не официальный ресурс'],
   photoFound: ['Rasmda {0} ta raqam topildi', 'На снимке найдено номеров: {0}'], photoSub: ['Bazada borlari: {0} · {1} s da o‘qildi. Tekshirish uchun raqamni tanlang.', 'В базе: {0} · распознано за {1} с. Выберите номер для проверки.'],
   inBaseChip: ['bazada bor', 'в базе'], notInBaseChip: ['bazada yo‘q', 'нет в базе'],
@@ -1113,7 +1120,7 @@ const OCR = (() => {
   }
 
   /* --- tasvirni tayyorlash: kulrang, Otsu, bayroq va ajratuvchi chiziqni olib tashlash --- */
-  function prep(src, sx, sy, sw, sh, targetH = 110, mode = 'auto') {
+  function prep(src, sx, sy, sw, sh, targetH = 110, mode = 'auto', rotated = false) {
     const pl = mode === 'raw' ? null : locate(src, sx, sy, sw, sh);
     if (pl) { // chapda alohida oq quti (hudud kodi) bo'lsa — qo'shib olish
       const ext = Math.min(pl.w * (mode === 'ext' ? 0.46 : 0.34), pl.x - sx);
@@ -1144,6 +1151,25 @@ const OCR = (() => {
     const bin = new Uint8Array(n); let dark = 0;
     for (let i = 0; i < n; i++) { bin[i] = g[i] < th && !sat[i] ? 1 : 0; dark += bin[i]; }
     if (dark > n * .58) for (let i = 0; i < n; i++) bin[i] = (!bin[i] && !sat[i]) ? 1 : 0;
+    // qiyalikni aniqlash: qator proyeksiyasi eng keskin bo'ladigan burchak
+    if (!rotated) {
+      const pts = []; for (let i = 0; i < n; i += 3) if (bin[i]) pts.push(i % W, (i / W) | 0);
+      if (pts.length > 60) {
+        let bestA = 0, bestV = -1;
+        for (let a = -12; a <= 12; a += 1.5) {
+          const t = Math.tan(a * Math.PI / 180), bins = new Float32Array(H * 2 + 4);
+          for (let k = 0; k < pts.length; k += 2) { const yy = Math.round(pts[k + 1] - (pts[k] - W / 2) * t) + H; if (yy >= 0 && yy < bins.length) bins[yy]++; }
+          let m = 0; for (const v of bins) m += v; m /= bins.length; let v2 = 0; for (const v of bins) v2 += (v - m) * (v - m);
+          if (v2 > bestV) { bestV = v2; bestA = a; }
+        }
+        if (Math.abs(bestA) >= 2) {
+          const pad = Math.round(Math.max(sw, sh) * .12), rc = document.createElement('canvas'); rc.width = Math.round(sw + pad * 2); rc.height = Math.round(sh + pad * 2);
+          const rx = rc.getContext('2d'); rx.fillStyle = '#888'; rx.fillRect(0, 0, rc.width, rc.height);
+          rx.translate(rc.width / 2, rc.height / 2); rx.rotate(-bestA * Math.PI / 180); rx.drawImage(src, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
+          const o2 = prep(rc, 0, 0, rc.width, rc.height, targetH, mode === 'raw' ? 'raw' : 'auto', true); o2.found = o2.found || !!pl; o2.angle = bestA; return o2;
+        }
+      }
+    }
     // chiziqlar: ramka qoldig'i va hudud ajratuvchisi
     // uzun to'g'ri chiziqlar (ramka, hudud ajratuvchisi) — faqat chiziqning o'zi o'chiriladi
     const vcut = [], hcut = [];
@@ -1196,9 +1222,9 @@ const OCR = (() => {
         const w = c.slice(i, i + 8);
         for (const p of PAT) {
           const k = fix(w, p); if (!k) continue;
-          let sc = 10 - Math.abs(c.length - 8) * 0.4;
+          let sc = 10 - Math.abs(c.length - 8) * 0.25;
           if (REG.includes(k.slice(0, 2))) sc += 20;
-          let changed = 0; for (let j = 0; j < 8; j++) if (k[j] !== w[j]) changed++; sc -= changed * 3;
+          let changed = 0; for (let j = 0; j < 8; j++) if (k[j] !== w[j]) changed++; sc -= changed * 1.2;
           if (inBase && inBase(k)) sc += 100;
           if (!seen.has(k) || seen.get(k) < sc) seen.set(k, sc);
         }
@@ -1216,20 +1242,36 @@ const OCR = (() => {
     return { text: r.data.text || '', conf: r.data.confidence || 0 };
   }
 
-  /* Kameradan yoki rasmdan belgilangan sohani o'qish: bir nechta usul, birinchi to'g'ri natijada to'xtaydi */
-  async function readRegion(src, sx, sy, sw, sh, inBase, modes = ['auto', 'ext', 'raw'], wait = false) {
+  /* Kameradan yoki rasmdan belgilangan sohani o'qish.
+     Bir nechta usulda o'qiladi va natijalar ovozga qo'yiladi: bir necha usulda bir xil chiqqan raqam ishonchli. */
+  const VAR = { raw: ['raw', 64], raw2: ['raw', 100], auto: ['auto', 80], ext: ['ext', 80] };
+  async function readRegion(src, sx, sy, sw, sh, inBase, modes = ['raw', 'auto', 'raw2', 'ext'], wait = false) {
     if (busy && !wait) return null;
     while (busy) await new Promise(r => setTimeout(r, 30));
     busy = true;
     try {
-      const tries = []; let cand = [];
-      for (const mode of modes) {
-        const cv = prep(src, sx, sy, sw, sh, 100, mode);
-        const r = await readCanvas(cv, '7'); tries.push(r.text);
-        cand = candidates(tries.join('\n'), inBase);
-        if (cand.length && cand[0].s >= 25) break;
+      const tries = [], votes = new Map(), hits = new Map();
+      let best = null;
+      for (const m of modes) {
+        const [mode, th] = VAR[m] || VAR.auto;
+        const cv = prep(src, sx, sy, sw, sh, th, mode);
+        const r = await readCanvas(cv, '7'); tries.push(r.text.trim());
+        const cand = candidates(r.text, inBase).slice(0, 3);
+        cand.forEach((c, i) => { votes.set(c.k, (votes.get(c.k) || 0) + c.s * (i ? .5 : 1)); if (!i) hits.set(c.k, (hits.get(c.k) || 0) + 1); });
+        best = [...votes.entries()].sort((x, y) => y[1] - x[1])[0];
+        if (best && (hits.get(best[0]) >= 2 || (inBase && inBase(best[0]))) && best[1] >= 25) break;   // ikki usul mos keldi
+        if (best && tries.length >= 3 && tries.filter(t => t.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(best[0].slice(2))).length >= 3) break;
+        if (modes.length === 1) break;
+        if (tries.length >= 2 && !votes.size) break;   // raqamga o'xshamaydi — vaqt sarflamaymiz
       }
-      return { best: cand[0] || null, all: cand.slice(0, 4), raw: tries.map(t => t.trim()).join(' | ') };
+      // raqamning asosiy qismi (hudud kodisiz) nechta o'qishda takrorlangani
+      const clean = tries.map(t => t.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+      const tailN = k => clean.filter(c => c.includes(k.slice(2))).length;
+      const list = [...votes.entries()].map(([k, v]) => ({ k, s: v, n: hits.get(k) || 0, t: tailN(k) }))
+        .sort((x, y) => (y.n * 2 + y.t + y.s / 40) - (x.n * 2 + x.t + x.s / 40));
+      let top = list[0] || null;
+      if (top && modes.length > 1 && top.n < 2 && top.t < 2 && !(inBase && inBase(top.k))) top = { ...top, s: Math.min(top.s, 24) }; // yolg'iz o'qish — ishonchsiz
+      return { best: top, all: list.slice(0, 4), raw: tries.join(' | ') };
     } finally { busy = false; }
   }
 
@@ -1256,40 +1298,53 @@ const OCR = (() => {
         if (jx > 0 && D[j - 1] && lab[j - 1] < 0) { lab[j - 1] = 1; st.push(j - 1); } if (jx < W - 1 && D[j + 1] && lab[j + 1] < 0) { lab[j + 1] = 1; st.push(j + 1); }
         if (jy > 0 && D[j - W] && lab[j - W] < 0) { lab[j - W] = 1; st.push(j - W); } if (jy < H - 1 && D[j + W] && lab[j + W] < 0) { lab[j + W] = 1; st.push(j + W); } }
       const bw = maxx - minx + 1, bh = maxy - miny + 1, ar = bw / bh, fill = cnt / (bw * bh);
-      if (ar < 2 || ar > 10 || bh < 5 || bh > H * .22 || bw < W * .035 || bw > W * .85 || fill < .4) continue;
+      if (ar < .6 || ar > 10 || bh < 5 || bh > H * .22 || bw < 5 || bw > W * .85 || fill < .4) continue;   // bo'laklar ham (hudud kodi) — keyin birlashtiriladi
       let e = 0; for (let y = miny; y <= maxy; y++) for (let xx = minx; xx <= maxx; xx++) e += E[y * W + xx];
       const dens = e / (bw * bh); if (dens < .07 || dens > .6) continue;
-      const score = dens * fill * Math.min(1, bw / (W * .08)) / (1 + Math.abs(Math.log(ar / 4.6)));
-      out.push({ x: minx / sc, y: miny / sc, w: bw / sc, h: bh / sc, score });
+      out.push({ x: minx / sc, y: miny / sc, w: bw / sc, h: bh / sc, score: dens * fill, dens });
     }
-    out.sort((a, b) => b.score - a.score);
+    // bir qatordagi yaqin bo'laklarni (hudud kodi | raqam) birlashtirish
+    out.sort((a, b) => a.x - b.x);
+    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+      const a = out[i], b = out[j]; if (!a || !b) continue;
+      const ov = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y), hh = Math.max(a.h, b.h), gap = b.x - (a.x + a.w);
+      if (ov > hh * .5 && Math.min(a.h, b.h) > hh * .55 && gap < hh * 1.4 && (b.x + b.w - a.x) / hh < 9) {
+        out[i] = { x: a.x, y: Math.min(a.y, b.y), w: Math.max(a.x + a.w, b.x + b.w) - a.x, h: Math.max(a.y + a.h, b.y + b.h) - Math.min(a.y, b.y), score: a.score + b.score }; out[j] = null;
+      }
+    }
+    const Wf = W / sc;
+    const all = out.filter(Boolean).filter(o => { const ar = o.w / o.h; return ar >= 2 && ar <= 10 && o.w >= Wf * .035; })
+      .map(o => { const ar = o.w / o.h; return { ...o, score: o.score * Math.min(1, o.w / (Wf * .08)) / (1 + Math.abs(Math.log(ar / 4.6))) }; })
+      .sort((a, b) => b.score - a.score);
     const keep = [];
-    for (const o of out) { if (keep.some(k => !(o.x > k.x + k.w || o.x + o.w < k.x || o.y > k.y + k.h || o.y + o.h < k.y))) continue; keep.push(o); if (keep.length >= max) break; }
+    for (const o of all) { if (keep.some(k => !(o.x > k.x + k.w || o.x + o.w < k.x || o.y > k.y + k.h || o.y + o.h < k.y))) continue; keep.push(o); if (keep.length >= max) break; }
     return keep;
   }
 
   /* Galereyadagi rasm: avval belgilarni topamiz, faqat o'sha joylarni o'qiymiz. Bir rasmda bir nechta raqam bo'lishi mumkin. */
   async function readImage(img, inBase, onStep) {
     const SW = img.naturalWidth || img.width, SH = img.naturalHeight || img.height;
-    const sc = Math.min(1, 1800 / Math.max(SW, SH));
+    const sc = Math.min(1, 1600 / Math.max(SW, SH));
     const cv = document.createElement('canvas'); cv.width = Math.round(SW * sc); cv.height = Math.round(SH * sc);
-    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);   // katta suratni bir marta kichraytiramiz
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);   // qidirish kichik nusxada, o'qish asl suratdan
     const W = cv.width, H = cv.height, found = new Map(), raw = [];
-    const add = (res, box) => { if (!res) return; raw.push(res.raw); const b = res.best; if (b && b.s >= 25) { const o = found.get(b.k); if (!o || o.s < b.s) found.set(b.k, { k: b.k, s: b.s, box: { x: box[0] / sc, y: box[1] / sc, w: box[2] / sc, h: box[3] / sc } }); } };
-    const plates = findPlates(cv, 10), boxes = plates.map(p => { const mx = p.w * .18, my = p.h * .9; const x = Math.max(0, p.x - mx), y = Math.max(0, p.y - my); return [x, y, Math.min(W - x, p.w + mx * 2), Math.min(H - y, p.h + my * 2)]; });
-    let step = 0; const total = boxes.length || 1;
-    for (let i = 0; i < boxes.length; i++) {
-      step++; onStep?.(step / (total + 1)); const p = plates[i], b = boxes[i];
-      const tight = [Math.max(0, p.x - p.w * .1), Math.max(0, p.y - p.h * .5), Math.min(W, p.w * 1.2), Math.min(H, p.h * 2)];
-      let r = await readRegion(cv, ...tight, inBase, ['raw'], true);
-      if (!r?.best || r.best.s < 25) r = await readRegion(cv, ...b, inBase, ['auto', 'ext'], true);
-      add(r, b);
+    const add = (res, box) => { if (!res) return; raw.push(res.raw); const b = res.best; if (b && b.s >= 25) { const o = found.get(b.k); if (!o || o.s < b.s) found.set(b.k, { k: b.k, s: b.s, box: { x: box[0], y: box[1], w: box[2], h: box[3] } }); } };
+    const all0 = findPlates(cv, 10), top = all0[0]?.score || 0;
+    const plates = all0.filter(p => p.score >= top * .2);   // juda past ballik joylarni o'qimaymiz
+    const total = plates.length || 1;
+    for (let i = 0; i < plates.length; i++) {
+      onStep?.((i + 1) / (total + 1)); const p = plates[i];
+      const lx = Math.min(p.x, p.w * (p.w / p.h < 4 ? .4 : .14)); const t = [(p.x - lx) / sc, Math.max(0, p.y - p.h * .55) / sc, Math.min(W, p.w + lx + p.w * .14) / sc, Math.min(H, p.h * 2.1) / sc];
+      t[2] = Math.min(SW - t[0], t[2]); t[3] = Math.min(SH - t[1], t[3]);
+      let r = await readRegion(img, ...t, inBase, ['raw', 'auto', 'raw2', 'ext'], true);
+      if (!r?.best || r.best.s < 25) { const mx = p.w * .3, my = p.h * 1.1; const b = [Math.max(0, p.x - mx) / sc, Math.max(0, p.y - my) / sc, (p.w + mx * 2) / sc, (p.h + my * 2) / sc]; b[2] = Math.min(SW - b[0], b[2]); b[3] = Math.min(SH - b[1], b[3]); const r2 = await readRegion(img, ...b, inBase, ['auto', 'ext', 'raw2'], true); if (r2?.best && (!r?.best || r2.best.s > r.best.s)) r = r2; }
+      add(r, t);
     }
-    if (!found.size) { // zaxira: kattaroq plitkalar (tez, cheklangan)
-      const plan = []; for (const f of [0.5, 0.34]) { const bw = W * f, bh = Math.min(H, bw / 2.6); for (let y = H * .25; y + bh <= H; y += bh * .6) for (let x = 0; x + bw <= W + 1; x += bw * .5) plan.push([Math.min(x, W - bw), y, bw, bh]); }
-      plan.sort((a, b) => Math.hypot(a[0] + a[2] / 2 - W / 2, a[1] + a[3] / 2 - H * .6) - Math.hypot(b[0] + b[2] / 2 - W / 2, b[1] + b[3] / 2 - H * .6));
-      const lim = Math.min(plan.length, 12);
-      for (let i = 0; i < lim; i++) { onStep?.((total + i / lim) / (total + 1)); add(await readRegion(cv, ...plan[i], inBase, ['auto', 'ext'], true), plan[i]); if (found.size) break; }
+    if (!found.size) { // zaxira: kattaroq plitkalar (cheklangan)
+      const plan = []; for (const f of [0.5, 0.34]) { const bw = SW * f, bh = Math.min(SH, bw / 2.6); for (let y = SH * .25; y + bh <= SH; y += bh * .6) for (let x = 0; x + bw <= SW + 1; x += bw * .5) plan.push([Math.min(x, SW - bw), y, bw, bh]); }
+      plan.sort((a, b) => Math.hypot(a[0] + a[2] / 2 - SW / 2, a[1] + a[3] / 2 - SH * .6) - Math.hypot(b[0] + b[2] / 2 - SW / 2, b[1] + b[3] / 2 - SH * .6));
+      const lim = Math.min(plan.length, 10);
+      for (let i = 0; i < lim; i++) { onStep?.((total + i / lim) / (total + 1)); add(await readRegion(img, ...plan[i], inBase, ['auto', 'ext', 'raw'], true), plan[i]); if (found.size) break; }
     }
     onStep?.(1);
     const list = [...found.values()].sort((a, b) => b.s - a.s);
@@ -1865,31 +1920,46 @@ async function liveLoop(id) {   // navbatdagi o'qish faqat oldingisi tugagach bo
   }
 }
 let tick = 0;
-async function autoRead(force) {
+function frameSmall(v, maxW) { const sc = Math.min(1, maxW / v.videoWidth), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * sc); c.height = Math.round(v.videoHeight * sc); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return { c, sc }; }
+function placeDet(v, box) {   // topilgan raqam ustiga ramka (video -> ekran koordinatalari)
+  const det = $('#det'); if (!det || !box) return; const vr = v.getBoundingClientRect(), fr = $('#feed').getBoundingClientRect();
+  const s = Math.max(vr.width / v.videoWidth, vr.height / v.videoHeight), ox = (vr.width - v.videoWidth * s) / 2 + vr.left - fr.left, oy = (vr.height - v.videoHeight * s) / 2 + vr.top - fr.top;
+  Object.assign(det.style, { left: ox + box[0] * s + 'px', top: oy + box[1] * s + 'px', width: box[2] * s + 'px', height: box[3] * s + 'px' });
+}
+async function autoRead() {   // jonli kadr: raqam belgisini butun kadrdan topib, faqat o'sha joyni o'qiymiz
   const v = $('#vid'), cam = $('#cam');
-  if (!v || !v.videoWidth || S.view !== 'scan' || document.hidden || !cam || cam.classList.contains('busy') || !$('#ocrst') || $('#ocrst').dataset.s !== 'ready') return null;
-  if (OCR.busy) { if (!force) return null; while (OCR.busy) await new Promise(r => setTimeout(r, 60)); }
-  const c = cropFor(v, false); if (!c) return null;
-  tick++; const modes = force ? ['auto', 'ext', 'raw'] : [tick % 3 === 2 ? 'ext' : 'auto'];
-  let r = null; try { r = await OCR.readRegion(v, ...c, inBase, modes, force); } catch { return null; }
-  if (force && (!r?.best || r.best.s < 25)) { const c2 = cropFor(v, true); try { const r2 = await OCR.readRegion(v, ...c2, inBase, ['auto', 'ext'], true); if (r2?.best && (!r?.best || r2.best.s > r.best.s)) r = r2; } catch { } }
+  if (!v || !v.videoWidth || S.view !== 'scan' || document.hidden || !cam || cam.classList.contains('busy') || $('#ocrst')?.dataset.s !== 'ready' || OCR.busy) return null;
+  tick++;
+  let reg = null, tight = null;
+  try { const f = frameSmall(v, 720), pl = OCR.findPlates(f.c, 2); if (pl.length) { const p = pl[0], lx = Math.min(p.x, p.w * (p.w / p.h < 4 ? .4 : .14)); tight = [p.x / f.sc, p.y / f.sc, p.w / f.sc, p.h / f.sc]; reg = [Math.max(0, (p.x - lx) / f.sc), Math.max(0, (p.y - p.h * .55) / f.sc), (p.w + lx + p.w * .14) / f.sc, p.h * 2.1 / f.sc]; reg[2] = Math.min(v.videoWidth - reg[0], reg[2]); reg[3] = Math.min(v.videoHeight - reg[1], reg[3]); } } catch { }
+  if (!reg) { reg = cropFor(v, false); if (!reg || tick % 2) { CAM.last = ''; $('#det')?.classList.remove('on'); return null; } }
+  if (tight) placeDet(v, tight);
+  let r = null; try { r = await OCR.readRegion(v, ...reg, inBase, [tick % 3 === 0 ? 'auto' : 'raw'], false); } catch { return null; }
   const b = r?.best;
-  if (b && b.s >= 25) { showRead(b.k); if (force || b.s >= 120 || b.k === CAM.last) accept(b.k, 'camera'); else CAM.last = b.k; }
-  else { CAM.last = ''; if (!force) $('#det')?.classList.remove('on'); }
+  if (b && b.s >= 25) { showRead(b.k); if (b.s >= 120 || b.k === CAM.last) accept(b.k, 'camera'); else CAM.last = b.k; }
+  else { CAM.last = ''; if (!tight) $('#det')?.classList.remove('on'); }
   return r;
+}
+function snapPhoto() {   // tugma: kadrni to'liq o'lchamda olib, galereyadagi kabi butun rasmdan raqamlarni qidiramiz
+  const v = $('#vid'), cam = $('#cam');
+  if (!v || !v.videoWidth) { toast(tr('camWait'), 'cam'); return; }
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+  SFX.shutter(); buzz(20); cam?.classList.add('snap');
+  c.toBlob(b => { if (!b) return; if (S.photo) URL.revokeObjectURL(S.photo); S.photo = URL.createObjectURL(b); S.photoVia = 'camera'; S.cam = 'photo'; camStop(); dir = 'fade'; render(); }, 'image/jpeg', .92);
 }
 async function readPhoto() {
   const img = $('#camimg'), cam = $('#cam'); if (!img || !cam) return;
   if (!img.complete || !img.naturalWidth) await new Promise(r => { img.onload = r; img.onerror = r; });
   cam.classList.add('busy'); const bt = $('#busyt'); if (bt) bt.textContent = tr('ocrReading');
   let r = null; const t0 = performance.now();
-  try { await OCR.init(); r = await OCR.readImage(img, inBase, p => { const t = $('#busyt'); if (t) t.textContent = tr('ocrReading') + ' ' + Math.round(p * 100) + '%'; }); } catch { }
+  try { const bt0 = $('#busyt'); if (bt0) bt0.textContent = tr('ocrLoading'); await OCR.init(); r = await OCR.readImage(img, inBase, p => { const t = $('#busyt'); if (t) t.textContent = tr('ocrReading') + ' ' + Math.round(p * 100) + '%'; }); } catch { }
   if (S.view !== 'scan' || !cam.isConnected) return;
   cam.classList.remove('busy');
   const list = r?.all || [];
   if (!list.length) { SFX.err(); toast(tr('ocrNone'), 'edit'); plateSheet('', 'manual'); return; }
   drawBoxes(img, list);
-  if (list.length === 1) { accept(list[0].k, 'gallery'); return; }
+  const via = S.photoVia || 'gallery';
+  if (list.length === 1) { accept(list[0].k, via); return; }
   SFX.ok(); photoSheet(list, ((performance.now() - t0) / 1000).toFixed(1));
 }
 function drawBoxes(img, list) {   // rasm ustida topilgan raqamlar ramkasi
@@ -1906,7 +1976,7 @@ function photoSheet(list, sec) {
 let gInput = null;
 function pickPhoto() {
   if (!gInput) { gInput = document.createElement('input'); gInput.type = 'file'; gInput.accept = 'image/*'; gInput.hidden = true; document.body.appendChild(gInput);
-    gInput.addEventListener('change', () => { const f = gInput.files?.[0]; if (!f) return; if (S.photo) URL.revokeObjectURL(S.photo); S.photo = URL.createObjectURL(f); S.cam = 'photo'; camStop(); closeSheet(); dir = 'fade'; if (S.view !== 'scan') { S.stack = []; S.view = 'scan'; } render(); }); }
+    gInput.addEventListener('change', () => { const f = gInput.files?.[0]; if (!f) return; if (S.photo) URL.revokeObjectURL(S.photo); S.photo = URL.createObjectURL(f); S.photoVia = 'gallery'; S.cam = 'photo'; camStop(); closeSheet(); dir = 'fade'; if (S.view !== 'scan') { S.stack = []; S.view = 'scan'; } render(); }); }
   gInput.value = ''; gInput.click();
 }
 function armScan() {
@@ -1926,7 +1996,7 @@ function armScan() {
 }
 function shoot(via) {
   const cam = $('#cam'); if (!cam || cam.classList.contains('busy')) return;
-  if (S.cam === 'live') { SFX.shutter(); buzz(20); cam.classList.add('snap'); setTimeout(() => cam.classList.remove('snap'), 300); autoRead(true).then(r => { if (S.view === 'scan' && !$('#cam')?.classList.contains('busy') && (!r?.best || r.best.s < 25)) { toast(tr('ocrNone'), 'edit'); plateSheet(r?.best?.k || '', 'manual'); } }); return; }
+  if (S.cam === 'live') { snapPhoto(); return; }
   if (S.cam === 'photo') { readPhoto(); return; }
   $('#det')?.classList.add('on'); SFX.shutter(); buzz(20);
   cam.classList.add('busy'); setTimeout(() => { if (S.view === 'scan' && cam.isConnected) check(CARS[S.car].p, via); }, 1250);
@@ -1967,7 +2037,7 @@ function loginAs(u) {
   u.fails = 0; S.me = u.id; S.form = {}; const d = new Date(); u.last = `${dmy(d)} ${hm(d)}`; saveAuth();
   S.lastLogin = u.login; savePrefs(); S.stack = [];
   if (u.must) { dir = 'fwd'; S.view = 'newpw'; render(); return; }
-  SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); setTimeout(() => { try { OCR.init(); } catch { } }, 200); if (!store.get('seen215', false)) setTimeout(whatsNew, 1400);
+  SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); setTimeout(() => { try { OCR.init(); } catch { } }, 200); if (!store.get('seen240', false)) setTimeout(whatsNew, 1400);
   resetIdle();
 }
 const pwOk = p => p.length >= 8 && /\d/.test(p) && /[A-Za-zА-Яа-я]/.test(p);
@@ -2075,7 +2145,7 @@ const A = {
   torch() { S.torch = !S.torch; SFX.tap(); if (S.cam === 'live') setTorch(S.torch).then(ok => { if (!ok && S.torch) toast(tr(CAM.track ? 'torchNo' : 'torchWait'), 'torch'); }); $('#cam')?.classList.toggle('torch', S.torch); b2('[data-a=torch]', 'aria-pressed', S.torch); $('[data-a=torch]')?.classList.remove('nudge'); const h = $('#darkhint'); if (h) h.hidden = true; },
   shoot() { shoot('camera'); },
   gallery() { SFX.tap(); pickPhoto(); },
-  photopick(b) { closeSheet(); check(b.dataset.k, 'gallery'); },
+  photopick(b) { closeSheet(); check(b.dataset.k, S.photoVia || 'gallery'); },
   livecam() { SFX.tap(); S.cam = 'live'; CAM.err = ''; dir = 'fade'; render(); },
   samples() { SFX.tap(); camStop(); S.cam = 'sample'; dir = 'fade'; render(); },
   addrole() { SFX.tap(); openSheet(`<h3>${esc(tr('addRole'))}</h3><form data-f="addrole" novalidate><label class="lbl" for="rn">${esc(tr('roleNameL'))}</label><input class="field" id="rn" autocomplete="off" placeholder="${esc(tr('roleNamePh'))}"><p class="err" id="rn-e"></p>
@@ -2187,9 +2257,9 @@ function livePlate() {
   if (r.length === 2) { if (REG[r]) rl.innerHTML = `${ic('pin2', 13)}${esc(L2(REG[r]))} · ${esc(tr(legal ? 'typeOrg' : 'typeInd'))}`; else { rl.className = 'regline bad'; rl.textContent = tr('regionBad', r); } }
 }
 function whatsNew() {
-  store.set('seen215', true);
-  const it = [['snow', 'n1'], ['torch', 'n2'], ['xls', 'n3'], ['doc', 'n4'], ['plane', 'n5']];
-  openSheet(`<div class="wn"><span class="wnv">2.1.0</span><h3>${esc(tr('newTitle'))}</h3><ul>${it.map(([i, k], j) => `<li style="animation-delay:${.08 + j * .07}s"><span class="ic">${ic(i, 20)}</span><div><b>${esc(tr(k))}</b><small>${esc(tr(k + 'd'))}</small></div></li>`).join('')}</ul><button class="btn" data-a="close">${esc(tr('gotIt'))}</button></div>`);
+  store.set('seen240', true);
+  const it = [['cam', 'w1'], ['img', 'w2'], ['torch', 'w3'], ['roles', 'w4'], ['plane', 'w5']];
+  openSheet(`<div class="wn"><span class="wnv">2.4.0</span><h3>${esc(tr('newTitle'))}</h3><ul>${it.map(([i, k], j) => `<li style="animation-delay:${.08 + j * .07}s"><span class="ic">${ic(i, 20)}</span><div><b>${esc(tr(k))}</b><small>${esc(tr(k + 'd'))}</small></div></li>`).join('')}</ul><button class="btn" data-a="close">${esc(tr('gotIt'))}</button></div>`);
 }
 function actSheet(a, fresh) {
   const u = user(a.u), r = a.rec || [];

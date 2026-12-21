@@ -224,7 +224,8 @@ nav.tabs button[aria-current]::before{content:"";position:absolute;top:-9px;left
 .cam.m-live .feed,.cam.m-photo .feed{animation:none;inset:0}
 .cam.m-photo .feed img{object-fit:contain;background:#000}
 .cam.m-live .reticle{width:84%;height:auto;aspect-ratio:3.1/1;top:52%;opacity:1!important;transform:translate(-50%,-50%)!important}
-.cam.m-live .det,.cam.m-photo .det{left:8%!important;width:84%!important;top:calc(52% - 13.5%)!important;height:27%!important;transform:none}
+.cam.m-photo .det{left:8%!important;width:84%!important;top:calc(52% - 13.5%)!important;height:27%!important;transform:none}
+.cam.m-live .det{left:8%;width:84%;top:38.5%;height:27%;transform:none;transition:opacity .25s,left .18s,top .18s,width .18s,height .18s}
 .cam.m-live .det{opacity:0}.cam.m-live .det.on{opacity:1}
 .cam.snap .flash{animation:flash .3s ease-out}
 .camerr{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(3,8,25,.92)}

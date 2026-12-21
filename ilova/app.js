@@ -562,31 +562,46 @@ async function liveLoop(id) {   // navbatdagi o'qish faqat oldingisi tugagach bo
   }
 }
 let tick = 0;
-async function autoRead(force) {
+function frameSmall(v, maxW) { const sc = Math.min(1, maxW / v.videoWidth), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * sc); c.height = Math.round(v.videoHeight * sc); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return { c, sc }; }
+function placeDet(v, box) {   // topilgan raqam ustiga ramka (video -> ekran koordinatalari)
+  const det = $('#det'); if (!det || !box) return; const vr = v.getBoundingClientRect(), fr = $('#feed').getBoundingClientRect();
+  const s = Math.max(vr.width / v.videoWidth, vr.height / v.videoHeight), ox = (vr.width - v.videoWidth * s) / 2 + vr.left - fr.left, oy = (vr.height - v.videoHeight * s) / 2 + vr.top - fr.top;
+  Object.assign(det.style, { left: ox + box[0] * s + 'px', top: oy + box[1] * s + 'px', width: box[2] * s + 'px', height: box[3] * s + 'px' });
+}
+async function autoRead() {   // jonli kadr: raqam belgisini butun kadrdan topib, faqat o'sha joyni o'qiymiz
   const v = $('#vid'), cam = $('#cam');
-  if (!v || !v.videoWidth || S.view !== 'scan' || document.hidden || !cam || cam.classList.contains('busy') || !$('#ocrst') || $('#ocrst').dataset.s !== 'ready') return null;
-  if (OCR.busy) { if (!force) return null; while (OCR.busy) await new Promise(r => setTimeout(r, 60)); }
-  const c = cropFor(v, false); if (!c) return null;
-  tick++; const modes = force ? ['auto', 'ext', 'raw'] : [tick % 3 === 2 ? 'ext' : 'auto'];
-  let r = null; try { r = await OCR.readRegion(v, ...c, inBase, modes, force); } catch { return null; }
-  if (force && (!r?.best || r.best.s < 25)) { const c2 = cropFor(v, true); try { const r2 = await OCR.readRegion(v, ...c2, inBase, ['auto', 'ext'], true); if (r2?.best && (!r?.best || r2.best.s > r.best.s)) r = r2; } catch { } }
+  if (!v || !v.videoWidth || S.view !== 'scan' || document.hidden || !cam || cam.classList.contains('busy') || $('#ocrst')?.dataset.s !== 'ready' || OCR.busy) return null;
+  tick++;
+  let reg = null, tight = null;
+  try { const f = frameSmall(v, 720), pl = OCR.findPlates(f.c, 2); if (pl.length) { const p = pl[0], lx = Math.min(p.x, p.w * (p.w / p.h < 4 ? .4 : .14)); tight = [p.x / f.sc, p.y / f.sc, p.w / f.sc, p.h / f.sc]; reg = [Math.max(0, (p.x - lx) / f.sc), Math.max(0, (p.y - p.h * .55) / f.sc), (p.w + lx + p.w * .14) / f.sc, p.h * 2.1 / f.sc]; reg[2] = Math.min(v.videoWidth - reg[0], reg[2]); reg[3] = Math.min(v.videoHeight - reg[1], reg[3]); } } catch { }
+  if (!reg) { reg = cropFor(v, false); if (!reg || tick % 2) { CAM.last = ''; $('#det')?.classList.remove('on'); return null; } }
+  if (tight) placeDet(v, tight);
+  let r = null; try { r = await OCR.readRegion(v, ...reg, inBase, [tick % 3 === 0 ? 'auto' : 'raw'], false); } catch { return null; }
   const b = r?.best;
-  if (b && b.s >= 25) { showRead(b.k); if (force || b.s >= 120 || b.k === CAM.last) accept(b.k, 'camera'); else CAM.last = b.k; }
-  else { CAM.last = ''; if (!force) $('#det')?.classList.remove('on'); }
+  if (b && b.s >= 25) { showRead(b.k); if (b.s >= 120 || b.k === CAM.last) accept(b.k, 'camera'); else CAM.last = b.k; }
+  else { CAM.last = ''; if (!tight) $('#det')?.classList.remove('on'); }
   return r;
+}
+function snapPhoto() {   // tugma: kadrni to'liq o'lchamda olib, galereyadagi kabi butun rasmdan raqamlarni qidiramiz
+  const v = $('#vid'), cam = $('#cam');
+  if (!v || !v.videoWidth) { toast(tr('camWait'), 'cam'); return; }
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+  SFX.shutter(); buzz(20); cam?.classList.add('snap');
+  c.toBlob(b => { if (!b) return; if (S.photo) URL.revokeObjectURL(S.photo); S.photo = URL.createObjectURL(b); S.photoVia = 'camera'; S.cam = 'photo'; camStop(); dir = 'fade'; render(); }, 'image/jpeg', .92);
 }
 async function readPhoto() {
   const img = $('#camimg'), cam = $('#cam'); if (!img || !cam) return;
   if (!img.complete || !img.naturalWidth) await new Promise(r => { img.onload = r; img.onerror = r; });
   cam.classList.add('busy'); const bt = $('#busyt'); if (bt) bt.textContent = tr('ocrReading');
   let r = null; const t0 = performance.now();
-  try { await OCR.init(); r = await OCR.readImage(img, inBase, p => { const t = $('#busyt'); if (t) t.textContent = tr('ocrReading') + ' ' + Math.round(p * 100) + '%'; }); } catch { }
+  try { const bt0 = $('#busyt'); if (bt0) bt0.textContent = tr('ocrLoading'); await OCR.init(); r = await OCR.readImage(img, inBase, p => { const t = $('#busyt'); if (t) t.textContent = tr('ocrReading') + ' ' + Math.round(p * 100) + '%'; }); } catch { }
   if (S.view !== 'scan' || !cam.isConnected) return;
   cam.classList.remove('busy');
   const list = r?.all || [];
   if (!list.length) { SFX.err(); toast(tr('ocrNone'), 'edit'); plateSheet('', 'manual'); return; }
   drawBoxes(img, list);
-  if (list.length === 1) { accept(list[0].k, 'gallery'); return; }
+  const via = S.photoVia || 'gallery';
+  if (list.length === 1) { accept(list[0].k, via); return; }
   SFX.ok(); photoSheet(list, ((performance.now() - t0) / 1000).toFixed(1));
 }
 function drawBoxes(img, list) {   // rasm ustida topilgan raqamlar ramkasi
@@ -603,7 +618,7 @@ function photoSheet(list, sec) {
 let gInput = null;
 function pickPhoto() {
   if (!gInput) { gInput = document.createElement('input'); gInput.type = 'file'; gInput.accept = 'image/*'; gInput.hidden = true; document.body.appendChild(gInput);
-    gInput.addEventListener('change', () => { const f = gInput.files?.[0]; if (!f) return; if (S.photo) URL.revokeObjectURL(S.photo); S.photo = URL.createObjectURL(f); S.cam = 'photo'; camStop(); closeSheet(); dir = 'fade'; if (S.view !== 'scan') { S.stack = []; S.view = 'scan'; } render(); }); }
+    gInput.addEventListener('change', () => { const f = gInput.files?.[0]; if (!f) return; if (S.photo) URL.revokeObjectURL(S.photo); S.photo = URL.createObjectURL(f); S.photoVia = 'gallery'; S.cam = 'photo'; camStop(); closeSheet(); dir = 'fade'; if (S.view !== 'scan') { S.stack = []; S.view = 'scan'; } render(); }); }
   gInput.value = ''; gInput.click();
 }
 function armScan() {
@@ -623,7 +638,7 @@ function armScan() {
 }
 function shoot(via) {
   const cam = $('#cam'); if (!cam || cam.classList.contains('busy')) return;
-  if (S.cam === 'live') { SFX.shutter(); buzz(20); cam.classList.add('snap'); setTimeout(() => cam.classList.remove('snap'), 300); autoRead(true).then(r => { if (S.view === 'scan' && !$('#cam')?.classList.contains('busy') && (!r?.best || r.best.s < 25)) { toast(tr('ocrNone'), 'edit'); plateSheet(r?.best?.k || '', 'manual'); } }); return; }
+  if (S.cam === 'live') { snapPhoto(); return; }
   if (S.cam === 'photo') { readPhoto(); return; }
   $('#det')?.classList.add('on'); SFX.shutter(); buzz(20);
   cam.classList.add('busy'); setTimeout(() => { if (S.view === 'scan' && cam.isConnected) check(CARS[S.car].p, via); }, 1250);
@@ -664,7 +679,7 @@ function loginAs(u) {
   u.fails = 0; S.me = u.id; S.form = {}; const d = new Date(); u.last = `${dmy(d)} ${hm(d)}`; saveAuth();
   S.lastLogin = u.login; savePrefs(); S.stack = [];
   if (u.must) { dir = 'fwd'; S.view = 'newpw'; render(); return; }
-  SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); setTimeout(() => { try { OCR.init(); } catch { } }, 200); if (!store.get('seen215', false)) setTimeout(whatsNew, 1400);
+  SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); setTimeout(() => { try { OCR.init(); } catch { } }, 200); if (!store.get('seen240', false)) setTimeout(whatsNew, 1400);
   resetIdle();
 }
 const pwOk = p => p.length >= 8 && /\d/.test(p) && /[A-Za-zА-Яа-я]/.test(p);
@@ -772,7 +787,7 @@ const A = {
   torch() { S.torch = !S.torch; SFX.tap(); if (S.cam === 'live') setTorch(S.torch).then(ok => { if (!ok && S.torch) toast(tr(CAM.track ? 'torchNo' : 'torchWait'), 'torch'); }); $('#cam')?.classList.toggle('torch', S.torch); b2('[data-a=torch]', 'aria-pressed', S.torch); $('[data-a=torch]')?.classList.remove('nudge'); const h = $('#darkhint'); if (h) h.hidden = true; },
   shoot() { shoot('camera'); },
   gallery() { SFX.tap(); pickPhoto(); },
-  photopick(b) { closeSheet(); check(b.dataset.k, 'gallery'); },
+  photopick(b) { closeSheet(); check(b.dataset.k, S.photoVia || 'gallery'); },
   livecam() { SFX.tap(); S.cam = 'live'; CAM.err = ''; dir = 'fade'; render(); },
   samples() { SFX.tap(); camStop(); S.cam = 'sample'; dir = 'fade'; render(); },
   addrole() { SFX.tap(); openSheet(`<h3>${esc(tr('addRole'))}</h3><form data-f="addrole" novalidate><label class="lbl" for="rn">${esc(tr('roleNameL'))}</label><input class="field" id="rn" autocomplete="off" placeholder="${esc(tr('roleNamePh'))}"><p class="err" id="rn-e"></p>
@@ -884,9 +899,9 @@ function livePlate() {
   if (r.length === 2) { if (REG[r]) rl.innerHTML = `${ic('pin2', 13)}${esc(L2(REG[r]))} · ${esc(tr(legal ? 'typeOrg' : 'typeInd'))}`; else { rl.className = 'regline bad'; rl.textContent = tr('regionBad', r); } }
 }
 function whatsNew() {
-  store.set('seen215', true);
-  const it = [['snow', 'n1'], ['torch', 'n2'], ['xls', 'n3'], ['doc', 'n4'], ['plane', 'n5']];
-  openSheet(`<div class="wn"><span class="wnv">2.1.0</span><h3>${esc(tr('newTitle'))}</h3><ul>${it.map(([i, k], j) => `<li style="animation-delay:${.08 + j * .07}s"><span class="ic">${ic(i, 20)}</span><div><b>${esc(tr(k))}</b><small>${esc(tr(k + 'd'))}</small></div></li>`).join('')}</ul><button class="btn" data-a="close">${esc(tr('gotIt'))}</button></div>`);
+  store.set('seen240', true);
+  const it = [['cam', 'w1'], ['img', 'w2'], ['torch', 'w3'], ['roles', 'w4'], ['plane', 'w5']];
+  openSheet(`<div class="wn"><span class="wnv">2.4.0</span><h3>${esc(tr('newTitle'))}</h3><ul>${it.map(([i, k], j) => `<li style="animation-delay:${.08 + j * .07}s"><span class="ic">${ic(i, 20)}</span><div><b>${esc(tr(k))}</b><small>${esc(tr(k + 'd'))}</small></div></li>`).join('')}</ul><button class="btn" data-a="close">${esc(tr('gotIt'))}</button></div>`);
 }
 function actSheet(a, fresh) {
   const u = user(a.u), r = a.rec || [];
