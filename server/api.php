@@ -30,7 +30,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') { http_response_code(204);
 function out($d, int $code = 200): never { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 function fail(string $e, int $code = 400, array $x = []): never { out(['ok' => false, 'e' => $e] + $x, $code); }
 
-$cfg = @include __DIR__ . '/../mibq_secret.php';
+$cfg = null;   // sozlama fayli sayt papkasidan tashqarida: ../ yoki ../../
+foreach ([dirname(__DIR__), dirname(__DIR__, 2)] as $d) if (!str_ends_with($d, 'public_html') && is_file("$d/mibq_secret.php")) { $cfg = include "$d/mibq_secret.php"; break; }
 if (!is_array($cfg)) fail('config', 500);
 try {
   $db = new PDO("mysql:host={$cfg['host']};dbname={$cfg['db']};charset=utf8mb4", $cfg['user'], $cfg['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);

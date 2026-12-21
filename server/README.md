@@ -14,10 +14,10 @@ Bitta PHP fayl (`api.php`) va MySQL. Ilova tekshiruvni doim qurilmadagi bazadan 
 | `?a=mypw` | xodim | o'z parolini almashtirish |
 | `?a=devices` | `users` | ulangan qurilmalar |
 
-Xavfsizlik: parollar `password_hash` (bcrypt), tokenlarning faqat SHA-256 xeshi saqlanadi, CORS faqat sayt va Android ilova manzillari uchun, HTTPS majburiy. Baza paroli ombordan tashqarida — `../mibq_secret.php`:
+Xavfsizlik: parollar `password_hash` (bcrypt), tokenlarning faqat SHA-256 xeshi saqlanadi, CORS faqat sayt va Android ilova manzillari uchun, HTTPS majburiy. Baza paroli ombordan va sayt papkasidan tashqarida — `../mibq_secret.php` yoki `../../mibq_secret.php`:
 
 ```php
 <?php return ['host' => 'localhost', 'db' => '...', 'user' => '...', 'pass' => '...'];
 ```
 
-Joylashuv (prototip): https://mibapi.markazcrm.uz/ (ahost.uz, PHP 8.4, MySQL). Demo hisoblar birinchi ishga tushishda yaratiladi — haqiqiy ishga tushirishda parollar almashtirilishi kerak.
+Joylashuv (prototip): https://markazcrm.uz/mibapi/ (ahost.uz, PHP 8.4, MySQL). Demo hisoblar birinchi ishga tushishda yaratiladi — haqiqiy ishga tushirishda parollar almashtirilishi kerak.
