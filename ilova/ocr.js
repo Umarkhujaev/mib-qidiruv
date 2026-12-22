@@ -1,150 +1,73 @@
 /* MIB Qidiruv — davlat raqamini qurilmaning o'zida o'qish (internetsiz).
-   Tesseract (LSTM) + o'zbek raqam qoliplari bo'yicha tuzatish. Hamma fayllar ilova ichida: ocr/ papkasi. */
+   Neyron tarmoqlar: matn joyini topuvchi detektor (PP-OCRv4 det) va qatorni o'qiydigan tanib oluvchi (PP-OCRv4 rec),
+   ONNX Runtime (WebAssembly) bilan ilova ichida ishlaydi. Usul Google ML Kit (RaqamQidiruv) bilan bir xil:
+   avval rasmdagi barcha yozuvlar topiladi, keyin har biri o'qiladi va o'zbek raqam qoliplari bo'yicha tekshiriladi.
+   Fayllar: ocr/det.onnx, ocr/rec.onnx, ocr/keys.txt, ocr/ort.wasm.min.js, ocr/ort-wasm-simd-threaded.(mjs|wasm). */
 const OCR = (() => {
   const REG = ['01', '10', '20', '25', '30', '40', '50', '60', '70', '75', '80', '85', '90', '95'];
   const TO_D = { O: '0', Q: '0', D: '0', U: '0', C: '0', I: '1', L: '1', T: '1', J: '1', Z: '2', A: '4', S: '5', G: '6', B: '8', E: '8' };
   const TO_L = { '0': 'O', '1': 'I', '2': 'Z', '4': 'A', '5': 'S', '6': 'G', '7': 'T', '8': 'B' };
   const PAT = ['DDLDDDLL', 'DDDDDLLL'];
-  let worker = null, ready = null, busy = false, lastPsm = '7';
+  let det = null, rec = null, keys = null, ready = null, busy = false;
   const base = () => new URL('ocr/', location.href).href;
+  const sizeOf = s => [s.naturalWidth || s.videoWidth || s.width, s.naturalHeight || s.videoHeight || s.height];
 
   function init() {
     if (ready) return ready;
     ready = (async () => {
-      if (!window.Tesseract) throw new Error('ocr-missing');
-      worker = await Tesseract.createWorker('eng', 1, {
-        workerPath: base() + 'worker.min.js', corePath: base(), langPath: base(),
-        workerBlobURL: false, cacheMethod: 'none', gzip: location.host !== 'appassets.androidplatform.net', // APK ichida til fayli ochiq holda logger: () => { }, errorHandler: () => { }
-      });
-      await worker.setParameters({ tessedit_char_whitelist: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', tessedit_pageseg_mode: '7', user_defined_dpi: '300', preserve_interword_spaces: '0' });
-      return worker;
+      if (!window.ort) throw new Error('ocr-missing');
+      ort.env.wasm.wasmPaths = base(); ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false; ort.env.logLevel = 'error';
+      const o = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
+      det = await ort.InferenceSession.create(base() + 'det.onnx', o);
+      rec = await ort.InferenceSession.create(base() + 'rec.onnx', o);
+      const t = await (await fetch(base() + 'keys.txt')).text();
+      keys = [''].concat(t.split('\n').map(x => x.replace(/\r$/, ''))); if (keys[keys.length - 1] === '') keys.pop(); keys.push(' ');
+      const c = document.createElement('canvas'); c.width = 64; c.height = 32; await detect(c, 64);   // qizdirish
+      return true;
     })();
     ready.catch(() => { ready = null; });
     return ready;
   }
 
-  /* --- raqam belgisining o'zini topish: eng katta yorug' to'rtburchak (nisbati 2.5–7) --- */
-  function locate(src, sx, sy, sw, sh) {
-    const sc = Math.min(1, 360 / sw), W = Math.max(30, Math.round(sw * sc)), H = Math.max(10, Math.round(sh * sc));
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
-    const d = x.getImageData(0, 0, W, H).data, n = W * H, g = new Uint8Array(n);
-    for (let i = 0; i < n; i++) g[i] = d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114;
-    let best = null;
-    for (const q of [0.6, 0.5, 0.7, 0.4]) {
-      const sorted = Array.from(g).sort((a, b) => a - b), th = Math.max(90, sorted[Math.floor(n * q)]);
-      const lab = new Int32Array(n).fill(-1); let id = 0; const st = [], comps = [];
-      for (let i = 0; i < n; i++) {
-        if (g[i] < th || lab[i] >= 0) continue;
-        let minx = W, miny = H, maxx = 0, maxy = 0, area = 0; st.push(i); lab[i] = id;
-        while (st.length) { const j = st.pop(), jx = j % W, jy = (j / W) | 0; area++; if (jx < minx) minx = jx; if (jx > maxx) maxx = jx; if (jy < miny) miny = jy; if (jy > maxy) maxy = jy;
-          for (const k of [j - 1, j + 1, j - W, j + W]) { if (k < 0 || k >= n || lab[k] >= 0 || g[k] < th) continue; if ((k === j - 1 && jx === 0) || (k === j + 1 && jx === W - 1)) continue; lab[k] = id; st.push(k); } }
-        const bw = maxx - minx + 1, bh = maxy - miny + 1;
-        if (area > 12 && area / (bw * bh) > 0.45 && !(bw > W * .97 && bh > H * .9)) comps.push({ x0: minx, y0: miny, x1: maxx, y1: maxy, area });
-        id++;
+  /* --- 1. Matn joyini topish (DB detektor) --- */
+  async function detect(src, maxSide) {
+    const [W0, H0] = sizeOf(src), sc = Math.min(1, maxSide / Math.max(W0, H0));
+    const nw = Math.max(32, Math.round(W0 * sc / 32) * 32), nh = Math.max(32, Math.round(H0 * sc / 32) * 32);
+    const c = document.createElement('canvas'); c.width = nw; c.height = nh; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, nw, nh);
+    const d = x.getImageData(0, 0, nw, nh).data, n = nw * nh, f = new Float32Array(3 * n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) { f[i] = (d[j + 2] / 255 - .485) / .229; f[n + i] = (d[j + 1] / 255 - .456) / .224; f[2 * n + i] = (d[j] / 255 - .406) / .225; }
+    const out = await det.run({ [det.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, nh, nw]) });
+    const p = out[det.outputNames[0]].data;
+    // bog'langan sohalar (8 qo'shni), har biriga chegara va o'rtacha ehtimollik
+    const lab = new Int32Array(n), st = []; let cur = 0; const q = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      if (p[i] <= .3 || lab[i]) continue;
+      cur++; let qh = 0, qt = 0; q[qt++] = i; lab[i] = cur; let x0 = nw, y0 = nh, x1 = 0, y1 = 0, a = 0, s = 0;
+      while (qh < qt) {
+        const k = q[qh++], ky = (k / nw) | 0, kx = k - ky * nw; a++; s += p[k];
+        if (kx < x0) x0 = kx; if (kx > x1) x1 = kx; if (ky < y0) y0 = ky; if (ky > y1) y1 = ky;
+        for (let dy = -1; dy <= 1; dy++) { const yy = ky + dy; if (yy < 0 || yy >= nh) continue; for (let dx = -1; dx <= 1; dx++) { const xx = kx + dx; if (xx < 0 || xx >= nw) continue; const m = yy * nw + xx; if (!lab[m] && p[m] > .3) { lab[m] = cur; q[qt++] = m; } } }
       }
-      // yonma-yon bo'laklarni (hudud kodi | raqam | bayroq) birlashtirish
-      comps.sort((a, b) => a.x0 - b.x0);
-      for (let i = 0; i < comps.length; i++) {
-        let r = { ...comps[i] };
-        for (let j = 0; j < comps.length; j++) {
-          if (j === i) continue; const o = comps[j], h = r.y1 - r.y0 + 1;
-          const ov = Math.min(r.y1, o.y1) - Math.max(r.y0, o.y0), oh = o.y1 - o.y0 + 1;
-          const gap = Math.max(o.x0 - r.x1, r.x0 - o.x1);
-          if (ov > h * .6 && oh < h * 1.35 && oh > h * .6 && gap < h * .5) { r = { x0: Math.min(r.x0, o.x0), y0: Math.min(r.y0, o.y0), x1: Math.max(r.x1, o.x1), y1: Math.max(r.y1, o.y1), area: r.area + o.area }; }
-        }
-        const bw = r.x1 - r.x0 + 1, bh = r.y1 - r.y0 + 1, ar = bw / bh;
-        if (ar > 2.3 && ar < 7.5 && bw > W * 0.12 && bh > 6) {
-          const score = r.area;
-          if (!best || score > best.score) best = { score, x: r.x0 / sc + sx, y: r.y0 / sc + sy, w: bw / sc, h: bh / sc };
-        }
-      }
-      if (best) break;
+      if (a < 10 || s / a < .5) continue;
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, u = a * 1.6 / (2 * (bw + bh)), rx = W0 / nw, ry = H0 / nh;
+      st.push({ x0: Math.max(0, (x0 - u) * rx), y0: Math.max(0, (y0 - u) * ry), x1: Math.min(W0, (x1 + 1 + u) * rx), y1: Math.min(H0, (y1 + 1 + u) * ry), p: s / a });
     }
-    return best;
+    return st;
   }
 
-  /* --- tasvirni tayyorlash: kulrang, Otsu, bayroq va ajratuvchi chiziqni olib tashlash --- */
-  function prep(src, sx, sy, sw, sh, targetH = 110, mode = 'auto', rotated = false) {
-    const pl = mode === 'raw' ? null : locate(src, sx, sy, sw, sh);
-    if (pl) { // chapda alohida oq quti (hudud kodi) bo'lsa — qo'shib olish
-      const ext = Math.min(pl.w * (mode === 'ext' ? 0.46 : 0.34), pl.x - sx);
-      if (ext > pl.w * 0.15) {
-        const t = document.createElement('canvas'); t.width = 40; t.height = 10; const tx = t.getContext('2d', { willReadFrequently: true });
-        const lum = (x0, w) => { tx.drawImage(src, x0, pl.y + pl.h * .1, w, pl.h * .8, 0, 0, 40, 10); const d = tx.getImageData(0, 0, 40, 10).data; let v = 0, hi = 0; for (let i = 0; i < d.length; i += 4) { const g = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; v += g; if (g > 150) hi++; } return [v / 400, hi / 400]; };
-        const [inL] = lum(pl.x, pl.w), [lfL, lfHi] = lum(pl.x - ext, ext);
-        if (mode === 'ext' || (lfHi > 0.35 && lfL > inL * 0.55)) { pl.x -= ext; pl.w += ext; }
-      }
-    }
-    if (pl) { const ix = pl.w * 0.015, iy = pl.h * 0.08; sx = pl.x + ix; sy = pl.y + iy; sw = pl.w - ix * 2; sh = pl.h - iy * 2; }
-    const sc = Math.min(4, Math.max(0.25, targetH / sh));
-    const W = Math.max(40, Math.round(sw * sc)), H = Math.max(20, Math.round(sh * sc));
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high';
-    x.drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
-    const im = x.getImageData(0, 0, W, H), d = im.data, n = W * H;
-    const g = new Uint8ClampedArray(n), sat = new Uint8Array(n);
-    for (let i = 0; i < n; i++) {
-      const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2];
-      g[i] = r * .299 + gg * .587 + b * .114;
-      const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); sat[i] = mx - mn > 60 && mx > 70 ? 1 : 0;
-    }
-    const hist = new Uint32Array(256); for (let i = 0; i < n; i++) hist[g[i]]++;
-    let sum = 0; for (let v = 0; v < 256; v++) sum += v * hist[v];
-    let sB = 0, wB = 0, best = 0, th = 128;
-    for (let v = 0; v < 256; v++) { wB += hist[v]; if (!wB) continue; const wF = n - wB; if (!wF) break; sB += v * hist[v]; const mB = sB / wB, mF = (sum - sB) / wF, bw = wB * wF * (mB - mF) ** 2; if (bw > best) { best = bw; th = v; } }
-    const bin = new Uint8Array(n); let dark = 0;
-    for (let i = 0; i < n; i++) { bin[i] = g[i] < th && !sat[i] ? 1 : 0; dark += bin[i]; }
-    if (dark > n * .58) for (let i = 0; i < n; i++) bin[i] = (!bin[i] && !sat[i]) ? 1 : 0;
-    // qiyalikni aniqlash: qator proyeksiyasi eng keskin bo'ladigan burchak
-    if (!rotated) {
-      const pts = []; for (let i = 0; i < n; i += 3) if (bin[i]) pts.push(i % W, (i / W) | 0);
-      if (pts.length > 60) {
-        let bestA = 0, bestV = -1;
-        for (let a = -12; a <= 12; a += 1.5) {
-          const t = Math.tan(a * Math.PI / 180), bins = new Float32Array(H * 2 + 4);
-          for (let k = 0; k < pts.length; k += 2) { const yy = Math.round(pts[k + 1] - (pts[k] - W / 2) * t) + H; if (yy >= 0 && yy < bins.length) bins[yy]++; }
-          let m = 0; for (const v of bins) m += v; m /= bins.length; let v2 = 0; for (const v of bins) v2 += (v - m) * (v - m);
-          if (v2 > bestV) { bestV = v2; bestA = a; }
-        }
-        if (Math.abs(bestA) >= 2) {
-          const pad = Math.round(Math.max(sw, sh) * .12), rc = document.createElement('canvas'); rc.width = Math.round(sw + pad * 2); rc.height = Math.round(sh + pad * 2);
-          const rx = rc.getContext('2d'); rx.fillStyle = '#888'; rx.fillRect(0, 0, rc.width, rc.height);
-          rx.translate(rc.width / 2, rc.height / 2); rx.rotate(-bestA * Math.PI / 180); rx.drawImage(src, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
-          const o2 = prep(rc, 0, 0, rc.width, rc.height, targetH, mode === 'raw' ? 'raw' : 'auto', true); o2.found = o2.found || !!pl; o2.angle = bestA; return o2;
-        }
-      }
-    }
-    // chiziqlar: ramka qoldig'i va hudud ajratuvchisi
-    // uzun to'g'ri chiziqlar (ramka, hudud ajratuvchisi) — faqat chiziqning o'zi o'chiriladi
-    const vcut = [], hcut = [];
-    for (let xx = 0; xx < W; xx++) { let r = 0; for (let yy = 0; yy <= H; yy++) { if (yy < H && bin[yy * W + xx]) r++; else { if (r > H * .86) vcut.push([xx, yy - r, yy]); r = 0; } } }
-    for (let yy = 0; yy < H; yy++) { let r = 0; for (let xx = 0; xx <= W; xx++) { if (xx < W && bin[yy * W + xx]) r++; else { if (r > W * .28) hcut.push([yy, xx - r, xx]); r = 0; } } }
-    for (const [xx, a, b] of vcut) for (let yy = a; yy < b; yy++) bin[yy * W + xx] = 0;
-    for (const [yy, a, b] of hcut) for (let xx = a; xx < b; xx++) bin[yy * W + xx] = 0;
-    // chetga tegib turgan kichik bo'laklar
-    const keep = new Uint8Array(n), lab = new Int32Array(n).fill(-1), st = []; let id = 0;
-    for (let i = 0; i < n; i++) {
-      if (!bin[i] || lab[i] >= 0) continue;
-      const pts = []; st.push(i); lab[i] = id; let minx = W, maxx = 0, miny = H, maxy = 0;
-      while (st.length) { const j = st.pop(), jx = j % W, jy = (j / W) | 0; pts.push(j); if (jx < minx) minx = jx; if (jx > maxx) maxx = jx; if (jy < miny) miny = jy; if (jy > maxy) maxy = jy;
-        for (const k of [j - 1, j + 1, j - W, j + W]) { if (k < 0 || k >= n || lab[k] >= 0 || !bin[k]) continue; if ((k === j - 1 && jx === 0) || (k === j + 1 && jx === W - 1)) continue; lab[k] = id; st.push(k); } }
-      const bh = maxy - miny + 1, bw = maxx - minx + 1;
-      const edge = minx <= 0 || maxx >= W - 1; const ok = !edge && bh > H * .3 && bh < H * .97 && bw < W * .2 && pts.length > 12;
-      if (ok) for (const j of pts) keep[j] = 1;
-      id++;
-    }
-    let x0 = W, x1 = 0, y0 = H, y1 = 0;
-    for (let i = 0; i < n; i++) if (keep[i]) { const xx = i % W, yy = (i / W) | 0; if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
-    if (x1 <= x0) { x0 = 0; x1 = W - 1; y0 = 0; y1 = H - 1; for (let i = 0; i < n; i++) keep[i] = bin[i]; }
-    const pad = 16, ow = x1 - x0 + 1 + pad * 2, oh = y1 - y0 + 1 + pad * 2;
-    const o = document.createElement('canvas'); o.width = ow; o.height = oh;
-    const ox = o.getContext('2d'), od = ox.createImageData(ow, oh);
-    for (let i = 0; i < ow * oh; i++) { od.data[i * 4] = od.data[i * 4 + 1] = od.data[i * 4 + 2] = 255; od.data[i * 4 + 3] = 255; }
-    for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) if (keep[yy * W + xx]) { const j = ((yy - y0 + pad) * ow + (xx - x0 + pad)) * 4; od.data[j] = od.data[j + 1] = od.data[j + 2] = 0; }
-    ox.putImageData(od, 0, 0);
-    o.found = !!pl;
-    return o;
+  /* --- 2. Qatorni o'qish (CTC) --- */
+  async function read(src, b, padX = 0) {
+    const [W0, H0] = sizeOf(src), h = b.y1 - b.y0;
+    const x0 = Math.max(0, b.x0 - padX * h), x1 = Math.min(W0, b.x1 + padX * h), y0 = Math.max(0, b.y0 - padX * .4 * h), y1 = Math.min(H0, b.y1 + padX * .4 * h);
+    const cw = x1 - x0, ch = y1 - y0; if (cw < 4 || ch < 4) return { t: '', c: 0 };
+    const H = 48, W = Math.max(16, Math.min(640, Math.round(cw * H / ch)));
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, x0, y0, cw, ch, 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H).data, n = W * H, f = new Float32Array(3 * n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) { f[i] = d[j + 2] / 127.5 - 1; f[n + i] = d[j + 1] / 127.5 - 1; f[2 * n + i] = d[j] / 127.5 - 1; }
+    const o = (await rec.run({ [rec.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, H, W]) }))[rec.outputNames[0]];
+    const [, T, C] = o.dims, a = o.data; let t = '', last = -1, ps = 0, np = 0;
+    for (let i = 0; i < T; i++) { let bi = 0, bv = -1; for (let k = 0; k < C; k++) { const v = a[i * C + k]; if (v > bv) { bv = v; bi = k; } } if (bi !== last && bi !== 0) { t += keys[bi] || ''; ps += bv; np++; } last = bi; }
+    return { t, c: np ? ps / np : 0 };
   }
 
   /* --- matndan raqam nomzodlarini olish --- */
@@ -180,121 +103,75 @@ const OCR = (() => {
     return [...seen.entries()].sort((a, b) => b[1] - a[1]).map(([k, s]) => ({ k, s }));
   }
 
-  async function readCanvas(cv, psm = '7') {
-    const w = await init();
-    if (lastPsm !== psm) { await w.setParameters({ tessedit_pageseg_mode: psm }); lastPsm = psm; }
-    const r = await w.recognize(cv, {}, { text: true, blocks: false, layoutBlocks: false, hocr: false, tsv: false, box: false, unlv: false, osd: false, pdf: false, imageColor: false, imageGrey: false, imageBinary: false, debug: false });
-    return { text: r.data.text || '', conf: r.data.confidence || 0 };
+
+  /* --- 3. Topilgan yozuvlardan raqam yig'ish --- */
+  // Raqam belgisi ba'zan ikki bo'lak bo'lib topiladi (hudud kodi «01» va «A 123 BC», yoki ikki qatorli belgi) — qo'shni bo'laklar ham birlashtiriladi.
+  function groups(boxes) {
+    const g = boxes.map(b => [b]);
+    for (let i = 0; i < boxes.length; i++) for (let j = 0; j < boxes.length; j++) {
+      if (i === j) continue; const a = boxes[i], b = boxes[j], ha = a.y1 - a.y0, hb = b.y1 - b.y0, hm = Math.max(ha, hb);
+      const vov = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0), gap = b.x0 - a.x1;
+      if (vov > .5 * Math.min(ha, hb) && gap > -.3 * hm && gap < 1.6 * hm && Math.abs(ha - hb) < .6 * hm) g.push([a, b]);          // yonma-yon
+      const hov = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), vg = b.y0 - a.y1;
+      if (hov > .4 * Math.min(a.x1 - a.x0, b.x1 - b.x0) && vg > -.3 * hm && vg < .8 * hm) g.push([a, b]);                         // ustma-ust
+    }
+    return g;
+  }
+  async function platesFrom(src, boxes, inBase, opt = {}) {
+    const [W0, H0] = sizeOf(src), found = new Map(), raw = [];
+    const cand = boxes.filter(b => { const w = b.x1 - b.x0, h = b.y1 - b.y0, r = w / h; return h >= 8 && r > .8 && r < 16; })
+      .sort((a, b) => b.p * (b.x1 - b.x0) - a.p * (a.x1 - a.x0)).slice(0, opt.max || 24);
+    const txt = new Map();
+    for (const b of cand) {
+      const pads = opt.fast ? [.2] : [0, .25], rs = [];
+      for (const pd of pads) rs.push(await read(src, b, pd));
+      txt.set(b, rs); raw.push(rs.map(r => r.t).join('/'));
+    }
+    for (const g of groups(cand)) {
+      const lists = g.map(b => txt.get(b) || []); if (lists.some(l => !l.length)) continue;
+      const texts = g.length === 1 ? lists[0] : lists[0].flatMap(a => lists[1].map(b => ({ t: a.t + b.t, c: Math.min(a.c, b.c) })));
+      const box = { x: Math.min(...g.map(b => b.x0)), y: Math.min(...g.map(b => b.y0)), w: 0, h: 0 }; box.w = Math.max(...g.map(b => b.x1)) - box.x; box.h = Math.max(...g.map(b => b.y1)) - box.y;
+      const votes = new Map();
+      for (const r of texts) for (const c of candidates(r.t, inBase).slice(0, 2)) {
+        const s = c.s + r.c * 12 - (g.length > 1 ? 2 : 0), o = votes.get(c.k); votes.set(c.k, o ? { s: Math.max(o.s, s) + 4, n: o.n + 1 } : { s, n: 1 });
+      }
+      for (const [k, v] of votes) { if (v.s < 25) continue; const o = found.get(k); if (!o || o.s < v.s) found.set(k, { k, s: v.s, box }); }
+    }
+    // bir joydagi bir-birini qoplagan nomzodlardan eng yaxshisi qoladi
+    const list = [...found.values()].sort((a, b) => b.s - a.s), keep = [];
+    for (const it of list) { const b = it.box; if (keep.some(o => { const ix = Math.min(b.x + b.w, o.box.x + o.box.w) - Math.max(b.x, o.box.x), iy = Math.min(b.y + b.h, o.box.y + o.box.h) - Math.max(b.y, o.box.y); return ix > 0 && iy > 0 && ix * iy > .4 * Math.min(b.w * b.h, o.box.w * o.box.h); })) continue; keep.push(it); }
+    return { list: keep, raw };
   }
 
-  /* Kameradan yoki rasmdan belgilangan sohani o'qish.
-     Bir nechta usulda o'qiladi va natijalar ovozga qo'yiladi: bir necha usulda bir xil chiqqan raqam ishonchli. */
-  const VAR = { raw: ['raw', 64], raw2: ['raw', 100], auto: ['auto', 80], ext: ['ext', 80] };
-  async function readRegion(src, sx, sy, sw, sh, inBase, modes = ['raw', 'auto', 'raw2', 'ext'], wait = false) {
+  async function lock(fn, wait) {
     if (busy && !wait) return null;
-    while (busy) await new Promise(r => setTimeout(r, 30));
-    busy = true;
-    try {
-      const tries = [], votes = new Map(), hits = new Map();
-      let best = null;
-      for (const m of modes) {
-        const [mode, th] = VAR[m] || VAR.auto;
-        const cv = prep(src, sx, sy, sw, sh, th, mode);
-        const r = await readCanvas(cv, '7'); tries.push(r.text.trim());
-        const cand = candidates(r.text, inBase).slice(0, 3);
-        cand.forEach((c, i) => { votes.set(c.k, (votes.get(c.k) || 0) + c.s * (i ? .5 : 1)); if (!i) hits.set(c.k, (hits.get(c.k) || 0) + 1); });
-        best = [...votes.entries()].sort((x, y) => y[1] - x[1])[0];
-        if (best && (hits.get(best[0]) >= 2 || (inBase && inBase(best[0]))) && best[1] >= 25) break;   // ikki usul mos keldi
-        if (best && tries.length >= 3 && tries.filter(t => t.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(best[0].slice(2))).length >= 3) break;
-        if (modes.length === 1) break;
-        if (tries.length >= 2 && !votes.size) break;   // raqamga o'xshamaydi — vaqt sarflamaymiz
+    while (busy) await new Promise(r => setTimeout(r, 25));
+    busy = true; try { await init(); return await fn(); } finally { busy = false; }
+  }
+
+  /* Galereya rasmi yoki suratga olingan kadr: barcha raqamlar */
+  function readImage(img, inBase, onStep) {
+    return lock(async () => {
+      const [W0, H0] = sizeOf(img), raw = [];
+      onStep?.(.1);
+      let boxes = await detect(img, 1280); onStep?.(.45);
+      let r = await platesFrom(img, boxes, inBase); raw.push(...r.raw); onStep?.(.8);
+      if (!r.list.length && Math.max(W0, H0) > 1400) {   // kichik raqamlar uchun kattaroq o'lchamda yana bir marta
+        boxes = await detect(img, 1920); const r2 = await platesFrom(img, boxes, inBase); raw.push(...r2.raw); r = r2;
       }
-      // raqamning asosiy qismi (hudud kodisiz) nechta o'qishda takrorlangani
-      const clean = tries.map(t => t.toUpperCase().replace(/[^A-Z0-9]/g, ''));
-      const tailN = k => clean.filter(c => c.includes(k.slice(2))).length;
-      const list = [...votes.entries()].map(([k, v]) => ({ k, s: v, n: hits.get(k) || 0, t: tailN(k) }))
-        .sort((x, y) => (y.n * 2 + y.t + y.s / 40) - (x.n * 2 + x.t + x.s / 40));
-      let top = list[0] || null;
-      if (top && modes.length > 1 && top.n < 2 && top.t < 2 && !(inBase && inBase(top.k))) top = { ...top, s: Math.min(top.s, 24) }; // yolg'iz o'qish — ishonchsiz
-      return { best: top, all: list.slice(0, 4), raw: tries.join(' | ') };
-    } finally { busy = false; }
+      onStep?.(1);
+      return { best: r.list[0] || null, all: r.list, raw: raw.join(' | ') };
+    }, true);
   }
 
-  /* Rasmdan raqam belgisiga o'xshash joylarni tez topish (OCR'dan oldin): zich tik qirralar polosasi */
-  function findPlates(src, max = 10) {
-    const SW = src.width || src.naturalWidth, SH = src.height || src.naturalHeight;
-    const sc = Math.min(1, 900 / Math.max(SW, SH)), W = Math.max(40, Math.round(SW * sc)), H = Math.max(40, Math.round(SH * sc));
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, W, H);
-    const d = x.getImageData(0, 0, W, H).data, n = W * H, g = new Int16Array(n);
-    for (let i = 0; i < n; i++) g[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 151 + d[i * 4 + 2] * 28) >> 8;
-    const E = new Uint8Array(n);
-    for (let y = 0; y < H; y++) for (let xx = 1; xx < W; xx++) { const i = y * W + xx; if (Math.abs(g[i] - g[i - 1]) > 34) E[i] = 1; }
-    const r = Math.max(3, Math.round(W / 90)), D = new Uint8Array(n), pre = new Int32Array(W + 1);
-    for (let y = 0; y < H; y++) {
-      pre[0] = 0; for (let xx = 0; xx < W; xx++) pre[xx + 1] = pre[xx] + E[y * W + xx];
-      for (let xx = 0; xx < W; xx++) { const a = Math.max(0, xx - r), b = Math.min(W, xx + r + 1); if (pre[b] - pre[a] >= 3) D[y * W + xx] = 1; }
-    }
-    const lab = new Int32Array(n).fill(-1), st = [], out = [];
-    for (let i = 0; i < n; i++) {
-      if (!D[i] || lab[i] >= 0) continue;
-      let minx = W, maxx = 0, miny = H, maxy = 0, cnt = 0; st.push(i); lab[i] = 1;
-      while (st.length) { const j = st.pop(), jx = j % W, jy = (j / W) | 0; cnt++; if (jx < minx) minx = jx; if (jx > maxx) maxx = jx; if (jy < miny) miny = jy; if (jy > maxy) maxy = jy;
-        if (jx > 0 && D[j - 1] && lab[j - 1] < 0) { lab[j - 1] = 1; st.push(j - 1); } if (jx < W - 1 && D[j + 1] && lab[j + 1] < 0) { lab[j + 1] = 1; st.push(j + 1); }
-        if (jy > 0 && D[j - W] && lab[j - W] < 0) { lab[j - W] = 1; st.push(j - W); } if (jy < H - 1 && D[j + W] && lab[j + W] < 0) { lab[j + W] = 1; st.push(j + W); } }
-      const bw = maxx - minx + 1, bh = maxy - miny + 1, ar = bw / bh, fill = cnt / (bw * bh);
-      if (ar < .6 || ar > 10 || bh < 5 || bh > H * .22 || bw < 5 || bw > W * .85 || fill < .4) continue;   // bo'laklar ham (hudud kodi) — keyin birlashtiriladi
-      let e = 0; for (let y = miny; y <= maxy; y++) for (let xx = minx; xx <= maxx; xx++) e += E[y * W + xx];
-      const dens = e / (bw * bh); if (dens < .07 || dens > .6) continue;
-      out.push({ x: minx / sc, y: miny / sc, w: bw / sc, h: bh / sc, score: dens * fill, dens });
-    }
-    // bir qatordagi yaqin bo'laklarni (hudud kodi | raqam) birlashtirish
-    out.sort((a, b) => a.x - b.x);
-    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
-      const a = out[i], b = out[j]; if (!a || !b) continue;
-      const ov = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y), hh = Math.max(a.h, b.h), gap = b.x - (a.x + a.w);
-      if (ov > hh * .5 && Math.min(a.h, b.h) > hh * .55 && gap < hh * 1.4 && (b.x + b.w - a.x) / hh < 9) {
-        out[i] = { x: a.x, y: Math.min(a.y, b.y), w: Math.max(a.x + a.w, b.x + b.w) - a.x, h: Math.max(a.y + a.h, b.y + b.h) - Math.min(a.y, b.y), score: a.score + b.score }; out[j] = null;
-      }
-    }
-    const Wf = W / sc;
-    const all = out.filter(Boolean).filter(o => { const ar = o.w / o.h; return ar >= 2 && ar <= 10 && o.w >= Wf * .035; })
-      .map(o => { const ar = o.w / o.h; return { ...o, score: o.score * Math.min(1, o.w / (Wf * .08)) / (1 + Math.abs(Math.log(ar / 4.6))) }; })
-      .sort((a, b) => b.score - a.score);
-    const keep = [];
-    for (const o of all) { if (keep.some(k => !(o.x > k.x + k.w || o.x + o.w < k.x || o.y > k.y + k.h || o.y + o.h < k.y))) continue; keep.push(o); if (keep.length >= max) break; }
-    return keep;
+  /* Jonli kamera kadri: tez, bitta o'tish */
+  function readFrame(src, inBase) {
+    return lock(async () => {
+      const boxes = await detect(src, 640);
+      const r = await platesFrom(src, boxes, inBase, { fast: true, max: 8 });
+      return { best: r.list[0] || null, all: r.list, raw: r.raw.join(' | ') };
+    }, false);
   }
 
-  /* Galereyadagi rasm: avval belgilarni topamiz, faqat o'sha joylarni o'qiymiz. Bir rasmda bir nechta raqam bo'lishi mumkin. */
-  async function readImage(img, inBase, onStep) {
-    const SW = img.naturalWidth || img.width, SH = img.naturalHeight || img.height;
-    const sc = Math.min(1, 1600 / Math.max(SW, SH));
-    const cv = document.createElement('canvas'); cv.width = Math.round(SW * sc); cv.height = Math.round(SH * sc);
-    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);   // qidirish kichik nusxada, o'qish asl suratdan
-    const W = cv.width, H = cv.height, found = new Map(), raw = [];
-    const add = (res, box) => { if (!res) return; raw.push(res.raw); const b = res.best; if (b && b.s >= 25) { const o = found.get(b.k); if (!o || o.s < b.s) found.set(b.k, { k: b.k, s: b.s, box: { x: box[0], y: box[1], w: box[2], h: box[3] } }); } };
-    const all0 = findPlates(cv, 10), top = all0[0]?.score || 0;
-    const plates = all0.filter(p => p.score >= top * .2);   // juda past ballik joylarni o'qimaymiz
-    const total = plates.length || 1;
-    for (let i = 0; i < plates.length; i++) {
-      onStep?.((i + 1) / (total + 1)); const p = plates[i];
-      const lx = Math.min(p.x, p.w * (p.w / p.h < 4 ? .4 : .14)); const t = [(p.x - lx) / sc, Math.max(0, p.y - p.h * .55) / sc, Math.min(W, p.w + lx + p.w * .14) / sc, Math.min(H, p.h * 2.1) / sc];
-      t[2] = Math.min(SW - t[0], t[2]); t[3] = Math.min(SH - t[1], t[3]);
-      let r = await readRegion(img, ...t, inBase, ['raw', 'auto', 'raw2', 'ext'], true);
-      if (!r?.best || r.best.s < 25) { const mx = p.w * .3, my = p.h * 1.1; const b = [Math.max(0, p.x - mx) / sc, Math.max(0, p.y - my) / sc, (p.w + mx * 2) / sc, (p.h + my * 2) / sc]; b[2] = Math.min(SW - b[0], b[2]); b[3] = Math.min(SH - b[1], b[3]); const r2 = await readRegion(img, ...b, inBase, ['auto', 'ext', 'raw2'], true); if (r2?.best && (!r?.best || r2.best.s > r.best.s)) r = r2; }
-      add(r, t);
-    }
-    if (!found.size) { // zaxira: kattaroq plitkalar (cheklangan)
-      const plan = []; for (const f of [0.5, 0.34]) { const bw = SW * f, bh = Math.min(SH, bw / 2.6); for (let y = SH * .25; y + bh <= SH; y += bh * .6) for (let x = 0; x + bw <= SW + 1; x += bw * .5) plan.push([Math.min(x, SW - bw), y, bw, bh]); }
-      plan.sort((a, b) => Math.hypot(a[0] + a[2] / 2 - SW / 2, a[1] + a[3] / 2 - SH * .6) - Math.hypot(b[0] + b[2] / 2 - SW / 2, b[1] + b[3] / 2 - SH * .6));
-      const lim = Math.min(plan.length, 10);
-      for (let i = 0; i < lim; i++) { onStep?.((total + i / lim) / (total + 1)); add(await readRegion(img, ...plan[i], inBase, ['auto', 'ext', 'raw'], true), plan[i]); if (found.size) break; }
-    }
-    onStep?.(1);
-    const list = [...found.values()].sort((a, b) => b.s - a.s);
-    return { best: list[0] || null, all: list, raw: raw.join(' | ') };
-  }
-
-  return { init, readRegion, readImage, findPlates, candidates, prep, locate, get busy() { return busy; } };
+  return { init, readImage, readFrame, candidates, get busy() { return busy; }, get ready() { return !!det; } };
 })();

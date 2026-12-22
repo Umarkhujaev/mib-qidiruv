@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="uz.mibqidiruv.demo" android:versionCode="250" android:versionName="2.5.0">
+    package="uz.mibqidiruv.demo" android:versionCode="260" android:versionName="2.6.0">
   <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
   <!-- INTERNET ruxsati yo'q: ilova tarmoqqa umuman chiqmaydi -->
   <uses-permission android:name="android.permission.CAMERA"/>

@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
         MIME.put("html", "text/html"); MIME.put("js", "application/javascript"); MIME.put("css", "text/css");
         MIME.put("json", "application/json"); MIME.put("wasm", "application/wasm"); MIME.put("gz", "application/gzip");
         MIME.put("png", "image/png"); MIME.put("jpg", "image/jpeg"); MIME.put("jpeg", "image/jpeg"); MIME.put("svg", "image/svg+xml");
-        MIME.put("webp", "image/webp"); MIME.put("mp4", "video/mp4"); MIME.put("woff2", "font/woff2"); MIME.put("xlsx", "application/octet-stream");
+        MIME.put("webp", "image/webp"); MIME.put("mjs", "text/javascript"); MIME.put("onnx", "application/octet-stream"); MIME.put("txt", "text/plain; charset=utf-8"); MIME.put("mp4", "video/mp4"); MIME.put("woff2", "font/woff2"); MIME.put("xlsx", "application/octet-stream");
     }
 
     private static final String API_HOST = "markazcrm.uz";

@@ -9,7 +9,7 @@
 |---|---|---|
 | Veb-sayt | https://mibqidiruv.markazcrm.uz | <img src="docs/qr/sayt.png" width="120" alt="Sayt QR"> |
 | Ilova prototipi (brauzerda) | https://mibqidiruv.markazcrm.uz/ilova/ | <img src="docs/qr/ilova.png" width="120" alt="Ilova QR"> |
-| Android ilova (APK 2.5.0, 20 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.5.0.apk<br>yoki [dist/MIB_Qidiruv_2.5.0.apk](dist/MIB_Qidiruv_2.5.0.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
+| Android ilova (APK 2.6.0, 45 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.6.0.apk<br>yoki [dist/MIB_Qidiruv_2.6.0.apk](dist/MIB_Qidiruv_2.6.0.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
 | Ochiq kod | https://github.com/Umarkhujaev/mib-qidiruv | <img src="docs/qr/github.png" width="120" alt="GitHub QR"> |
 
 <p>
@@ -19,6 +19,14 @@
 <img src="sayt/shots/rollar.jpg" width="200" alt="Rollar ekrani">
 </p>
 
+
+## 2.6.0 versiyada nima yangi (22.12.2026) — neyron tarmoq bilan o'qish, yangi menyu
+
+- **Raqam neyron tarmoq bilan o'qiladi.** Jamoaning RaqamQidiruv ilovasidagi Google ML Kit usuli asosida: avval detektor rasmdagi barcha yozuvlarni topadi, keyin tanib oluvchi har birini o'qiydi va natija o'zbek raqam qoliplari (14 hudud kodi) bo'yicha tekshiriladi. ML Kit kutubxonalari Google Maven'dan yuklanadi, bu ish muhitida u yopiq — shuning uchun xuddi shu turdagi ochiq modellar ishlatildi: PaddleOCR PP-OCRv4 (detektor + tanib oluvchi, ONNX), ONNX Runtime Web (WebAssembly). Hammasi `ilova/ocr/` ichida, internetsiz ishlaydi.
+- **Natija.** Sinov rasmlarida 16 ta raqamdan 14 tasi aniq o'qildi (oldingi Tesseract — 9 ta); bitta mashinali rasmlarning hammasi to'g'ri. Ikki qavatli (furgon) raqam ham o'qildi. Kompyuterda galereya rasmi ~0,8 s, jonli kadr ~0,2–0,3 s.
+- **Galereya.** Rasmdagi barcha raqamlar ramka bilan ko'rsatiladi va ro'yxat bilan solishtiriladi; raqam topilmasa — «Boshqa rasm / Qo'lda kiritish / Kameraga qaytish». Natijadan keyin skaner yana jonli kameraga qaytadi (avval rasm skaner oynasida qolib ketardi).
+- **Jonli kamera.** Kamerani avtomobilga qaratish kifoya: raqam kadrning istalgan joyida topiladi, ikki marta bir xil o'qilsa yoki ro'yxatda bo'lsa — darhol natija.
+- **Yangi pastki menyu.** Oq yumaloq panel: Bosh sahifa, Profil, markazda katta Skaner tugmasi, Statistika va jurnal, Menyu. Yangi «Bosh sahifa» (skanerlash, galereya, qo'lda kiritish, bugungi statistika, oxirgi tekshiruvlar) va «Menyu» (barcha bo'limlar).
 
 ## 2.5.0 versiyada nima yangi (21.12.2026) — umumiy baza, real vaqt
 
@@ -49,7 +57,7 @@
 ## 2.2.0 versiyada nima yangi (21.12.2026)
 
 - **Haqiqiy kamera.** Skaner telefonning orqa kamerasini ochadi; raqam ramkaga tushishi bilan o'zi o'qiladi va yuklangan baza bilan solishtiriladi. Tugma bosilsa — shu kadr majburan o'qiladi.
-- **Raqamni qurilmada o'qish (OCR).** Tesseract (LSTM) ilova ichida, internetsiz ishlaydi (`ilova/ocr/`, `ilova/ocr.js`). Raqam belgisi kadrdan topiladi, ramka va ajratuvchi chiziq olib tashlanadi, natija o'zbek raqam qoliplari (jismoniy/yuridik, 14 hudud kodi) bo'yicha tuzatiladi. Bazada yo'q, lekin bitta belgi farq qiladigan raqamlar taklif qilinadi.
+- **Raqamni qurilmada o'qish (OCR).** (2.2.0 da Tesseract, 2.6.0 dan PP-OCRv4 neyron tarmoqlari) ilova ichida, internetsiz ishlaydi (`ilova/ocr/`, `ilova/ocr.js`). Raqam belgisi kadrdan topiladi, ramka va ajratuvchi chiziq olib tashlanadi, natija o'zbek raqam qoliplari (jismoniy/yuridik, 14 hudud kodi) bo'yicha tuzatiladi. Bazada yo'q, lekin bitta belgi farq qiladigan raqamlar taklif qilinadi.
 - **Chiroq.** Kamera qo'llasa, «Chiroq» tugmasi haqiqiy fonarni yoqadi; qorong'i kadrda ilova o'zi taklif qiladi.
 - **Galereya.** «Galereya» telefonning rasmlar galereyasini ochadi; tanlangan rasmdagi raqam qidirib topiladi va bazadan tekshiriladi.
 - **Hisoblar saqlanadi.** Xodimlar, rollar, sozlamalar va jurnal qurilmada saqlanadi. Yangi rol qo'shish va o'chirish mumkin; yangi xodim berilgan login va vaqtinchalik parol bilan ilova qayta ochilganda ham kira oladi. Parollar ochiq holda emas, faqat PBKDF2-SHA256 xeshi bilan saqlanadi.

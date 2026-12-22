@@ -1,0 +1,5 @@
+Raqamni o'qish moduli uchinchi tomon fayllari:
+- det.onnx, rec.onnx, keys.txt — PaddleOCR PP-OCRv4 (detektor va tanib oluvchi), Apache License 2.0,
+  https://github.com/PaddlePaddle/PaddleOCR ; ONNX ko'rinishi @gutenye/ocr-models (MIT) paketidan.
+- ort.wasm.min.js, ort-wasm-simd-threaded.mjs, ort-wasm-simd-threaded.wasm — ONNX Runtime Web 1.31.1, MIT License,
+  https://github.com/microsoft/onnxruntime

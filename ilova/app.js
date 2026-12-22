@@ -171,7 +171,8 @@ function cellTxt(col, v) {
 const mark = (s = 22) => `<span class="mark">${S.cfg.logo ? `<img src="${S.cfg.logo}" alt="${esc(tr('orgLogo'))}">` : `<img class="appic" src="img/icon.png" alt="">`}</span>`;
 const backHd = title => `<button class="ib" data-a="back" aria-label="${esc(tr('back'))}">${ic('back')}</button><div class="ttl"><b>${esc(title)}</b></div>`;
 const tabHd = (title, sub) => `<div class="ttl"><b style="font-size:21px">${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
-const TABS = [['scan', 'cam', 'tScan', () => true], ['journal', 'list', 'tJournal', () => can('journal_own') || can('journal_all')], ['guide', 'book', 'tGuide', () => true], ['admin', 'admin', 'tAdmin', () => ['base', 'users', 'roles', 'settings'].some(can)], ['profile', 'user', 'tProfile', () => true]];
+const TABS = [['home', 'homef', 'tHome'], ['profile', 'userf', 'tProfile'], ['scan', 'qr', 'tScan', 'mid'], ['journal', 'pief', 'tStats'], ['menu', 'gridf', 'tMenu']];
+const navCur = t => S.view === t || (t === 'menu' && ['guide', 'admin'].includes(S.view));
 
 const V = {
   lang: { hd: () => '', body: () => `<div class="auth st"><div class="top">${mark(44)}<h1>MIB Qidiruv</h1><p>${esc(tr('tagline'))}</p></div>
@@ -257,6 +258,26 @@ ${n.length ? `<div class="card sug"><h3>${esc(tr('didYouMean'))}</h3><p>${esc(tr
     return h;
   } },
 
+  home: { tab: 1, hd: () => '', body: () => {
+    const u = me(), td = dmy(new Date()), mine = can('journal_all') ? S.log : S.log.filter(l => l.u === S.me), today = mine.filter(l => l.d === td), h = new Date().getHours();
+    const greet = tr(h < 5 ? 'gNight' : h < 12 ? 'gMorning' : h < 18 ? 'gDay' : 'gEvening');
+    const last = mine.slice(0, 4).map((l, i) => `<button class="jrow" data-a="entry" data-id="${l.id || ''}" style="animation-delay:${i * .04}s"><time>${l.t}</time><div class="tx">${plate(l.k, 's')}<small>${esc(l.d)} · ${esc(tr('via_' + l.via))}</small></div>${l.f ? `<span class="chip r"><i></i>${esc(tr('fFound'))}</span>` : `<span class="chip g"><i></i>${esc(tr('fNot'))}</span>`}</button>`).join('');
+    return `<div class="st home"><div class="card hello"><span class="av">${esc(initials(u.name))}</span><div style="flex:1;min-width:0"><small>${esc(greet)}</small><b>${esc(u.name.split(' ').slice(0, 2).join(' '))}</b><span>${esc(roleName(u.role))}</span></div>${mark(22)}</div>
+<button class="bigscan" data-a="tab" data-t="scan"><span class="q">${ic('qr', 30)}</span><span><b>${esc(tr('homeScan'))}</b><small>${esc(tr('homeScanSub'))}</small></span></button>
+<div class="quick"><button data-a="gallery">${ic('img', 22)}${esc(tr('gallery'))}</button><button data-a="manual">${ic('edit', 22)}${esc(tr('manualShort'))}</button></div>
+<div class="stats" style="margin-top:12px"><div class="stat"><b data-count="${S.base.rows.length}">0</b><small>${esc(tr('stRecords'))}</small></div><div class="stat"><b data-count="${today.length}">0</b><small>${esc(tr('stToday'))}</small></div><div class="stat r"><b data-count="${today.filter(l => l.f).length}">0</b><small>${esc(tr('stFound'))}</small></div><div class="stat"><b>${esc(isoTxt(S.base.until).slice(0, 5))}</b><small>${esc(tr('homeUntil'))}</small></div></div>
+${netCard()}
+<p class="sec">${esc(tr('homeLast'))}</p>${last ? `<div class="jl">${last}</div>` : `<p class="sp" style="opacity:.7">${esc(tr('homeEmpty'))}</p>`}</div>`;
+  } },
+  menu: { tab: 1, hd: () => tabHd(tr('tMenu'), 'MIB Qidiruv · 2.6.0'), body: () => {
+    const it = [['tab', 'scan', 'qr', 'tScan'], ['tab', 'journal', 'pief', 'tStats'], ['tab', 'guide', 'book', 'tGuide']];
+    if (['base', 'users', 'roles', 'settings'].some(can)) it.push(['tab', 'admin', 'admin', 'tAdmin']);
+    if (can('base')) it.push(['go', 'base', 'db', 'base']);
+    if (can('users')) it.push(['go', 'users', 'users', 'users']);
+    if (can('roles')) it.push(['go', 'roles', 'roles', 'roles']);
+    it.push(['tab', 'profile', 'userf', 'tProfile'], ['wn', '', 'gift', 'newTitle']);
+    return `<div class="st"><div class="mgrid">${it.map(([a, v, i, l]) => `<button data-a="${a === 'wn' ? 'whatsnew' : a}" ${a === 'tab' ? `data-t="${v}"` : a === 'go' ? `data-v="${v}"` : ''}><span class="mi">${ic(i, 24)}</span>${esc(tr(l))}</button>`).join('')}<button class="dng" data-a="logout"><span class="mi">${ic('logout', 24)}</span>${esc(tr('logout'))}</button></div>${netCard()}</div>`;
+  } },
   guide: { tab: 1, hd: () => tabHd(tr('guideTitle'), tr('guideSub')), body: () => `<div class="gl st">${GUIDE.filter(g => !['xodimlar', 'baza'].includes(g.id) || can(g.id === 'baza' ? 'base' : 'users')).map(g => `<button class="row" data-a="gt" data-i="${GUIDE.indexOf(g)}"><span class="ic">${ic(g.ic)}</span><span class="tx"><b>${esc(L2(g.t))}</b><small>${esc(L2(g.s))}${g.v ? ' · ▶︎ video' : ''}</small></span><span class="go">${ic('go', 18)}</span></button>`).join('')}</div>` },
   gtopic: { hd: () => backHd(tr('guideTitle')), body: () => {
     const g = GUIDE[S.gt];
@@ -371,7 +392,7 @@ ${A.reg.length ? `<p class="sec">${esc(tr('anReg'))}</p><div class="card regs">$
 <div class="perm"><div class="tx"><b>${esc(tr('vibration'))}</b><small>${esc(tr('vibrationSub'))}</small></div><button class="sw" role="switch" aria-checked="${S.vib}" data-a="pref" data-k="vib" aria-label="${esc(tr('vibration'))}"></button></div></div>
 <div class="rows" style="margin-top:14px">
 <button class="row" data-a="changepw"><span class="ic">${ic('key')}</span><span class="tx"><b>${esc(tr('changePw'))}</b></span><span class="go">${ic('go', 18)}</span></button>
-<button class="row" data-a="whatsnew"><span class="ic">${ic('gift')}</span><span class="tx"><b>${esc(tr('newTitle'))}</b><small>2.1.0</small></span><span class="go">${ic('go', 18)}</span></button>
+<button class="row" data-a="whatsnew"><span class="ic">${ic('gift')}</span><span class="tx"><b>${esc(tr('newTitle'))}</b><small>2.6.0</small></span><span class="go">${ic('go', 18)}</span></button>
 <button class="row" data-a="about"><span class="ic">${ic('info')}</span><span class="tx"><b>${esc(tr('about'))}</b><small>${esc(tr('aboutSub'))}</small></span><span class="go">${ic('go', 18)}</span></button>
 <button class="row" data-a="lock"><span class="ic">${ic('lock')}</span><span class="tx"><b>${esc(tr('lock'))}</b></span></button>
 <button class="row dng" data-a="logout"><span class="ic">${ic('logout')}</span><span class="tx"><b>${esc(tr('logout'))}</b></span></button></div></div>`;
@@ -409,7 +430,7 @@ function render() {
   view.style.paddingBottom = S.view === 'scan' ? '0' : '';
   nav.hidden = !v.tab;
   app.dataset.v = S.view; app.dataset.season = season(); FX.set(season(), ['login', 'lang', 'newpw', 'splash'].includes(S.view) || (S.view === 'scan' && baseOk() && S.cam === 'sample')); FX.clip(S.view === 'scan' ? $('#cam') : null);
-  if (v.tab) { nav.innerHTML = '<span class="ind"></span>' + TABS.filter(t => t[3]()).map(([t, i, l]) => `<button data-a="tab" data-t="${t}" ${S.view === t ? 'aria-current="page"' : ''}>${ic(i, 23)}${esc(tr(l))}</button>`).join(''); moveInd(); }
+  if (v.tab) { nav.className = 'tabs v2'; nav.innerHTML = TABS.map(([t, i, l, m]) => `<button data-a="tab" data-t="${t}" class="${m || ''}" aria-label="${esc(tr(l))}" title="${esc(tr(l))}" ${navCur(t) ? 'aria-current="page"' : ''}>${m ? `<span>${ic(i, 36)}</span>` : ic(i, 31)}</button>`).join(''); }
   after();
   snap();
 }
@@ -572,18 +593,14 @@ function placeDet(v, box) {   // topilgan raqam ustiga ramka (video -> ekran koo
   const s = Math.max(vr.width / v.videoWidth, vr.height / v.videoHeight), ox = (vr.width - v.videoWidth * s) / 2 + vr.left - fr.left, oy = (vr.height - v.videoHeight * s) / 2 + vr.top - fr.top;
   Object.assign(det.style, { left: ox + box[0] * s + 'px', top: oy + box[1] * s + 'px', width: box[2] * s + 'px', height: box[3] * s + 'px' });
 }
-async function autoRead() {   // jonli kadr: raqam belgisini butun kadrdan topib, faqat o'sha joyni o'qiymiz
+async function autoRead() {   // jonli kadr: neyron detektor butun kadrdan yozuvlarni topadi, raqamga o'xshaganlari o'qiladi
   const v = $('#vid'), cam = $('#cam');
   if (!v || !v.videoWidth || S.view !== 'scan' || document.hidden || !cam || cam.classList.contains('busy') || $('#ocrst')?.dataset.s !== 'ready' || OCR.busy) return null;
-  tick++;
-  let reg = null, tight = null;
-  try { const f = frameSmall(v, 720), pl = OCR.findPlates(f.c, 2); if (pl.length) { const p = pl[0], lx = Math.min(p.x, p.w * (p.w / p.h < 4 ? .4 : .14)); tight = [p.x / f.sc, p.y / f.sc, p.w / f.sc, p.h / f.sc]; reg = [Math.max(0, (p.x - lx) / f.sc), Math.max(0, (p.y - p.h * .55) / f.sc), (p.w + lx + p.w * .14) / f.sc, p.h * 2.1 / f.sc]; reg[2] = Math.min(v.videoWidth - reg[0], reg[2]); reg[3] = Math.min(v.videoHeight - reg[1], reg[3]); } } catch { }
-  if (!reg) { reg = cropFor(v, false); if (!reg || tick % 2) { CAM.last = ''; $('#det')?.classList.remove('on'); return null; } }
-  if (tight) placeDet(v, tight);
-  let r = null; try { r = await OCR.readRegion(v, ...reg, inBase, [tick % 3 === 0 ? 'auto' : 'raw'], false); } catch { return null; }
-  const b = r?.best;
-  if (b && b.s >= 25) { showRead(b.k); if (b.s >= 120 || b.k === CAM.last) accept(b.k, 'camera'); else CAM.last = b.k; }
-  else { CAM.last = ''; if (!tight) $('#det')?.classList.remove('on'); }
+  let r = null; try { r = await OCR.readFrame(v, inBase); } catch { return null; }
+  if (!r || S.view !== 'scan' || S.cam !== 'live') return r;
+  const b = r.best;
+  if (b && b.s >= 25) { placeDet(v, [b.box.x, b.box.y, b.box.w, b.box.h]); showRead(b.k); if (b.s >= 120 || b.k === CAM.last) accept(b.k, 'camera'); else CAM.last = b.k; }
+  else { CAM.last = ''; $('#det')?.classList.remove('on'); }
   return r;
 }
 function snapPhoto() {   // tugma: kadrni to'liq o'lchamda olib, galereyadagi kabi butun rasmdan raqamlarni qidiramiz
@@ -602,7 +619,7 @@ async function readPhoto() {
   if (S.view !== 'scan' || !cam.isConnected) return;
   cam.classList.remove('busy');
   const list = r?.all || [];
-  if (!list.length) { SFX.err(); toast(tr('ocrNone'), 'edit'); plateSheet('', 'manual'); return; }
+  if (!list.length) { SFX.err(); openSheet(`<h3>${esc(tr('ocrNoneT'))}</h3><p class="sp">${esc(tr('ocrNoneSub'))}</p><div class="rows"><button class="row" data-a="gallery"><span class="ic">${ic('img')}</span><span class="tx"><b>${esc(tr('otherPhoto'))}</b></span><span class="go">${ic('go', 18)}</span></button><button class="row" data-a="manual"><span class="ic">${ic('edit')}</span><span class="tx"><b>${esc(tr('manualShort'))}</b></span><span class="go">${ic('go', 18)}</span></button><button class="row" data-a="livecam"><span class="ic">${ic('cam')}</span><span class="tx"><b>${esc(tr('backToCam'))}</b></span><span class="go">${ic('go', 18)}</span></button></div>`); return; }
   drawBoxes(img, list);
   const via = S.photoVia || 'gallery';
   if (list.length === 1) { accept(list[0].k, via); return; }
@@ -648,6 +665,7 @@ function shoot(via) {
   cam.classList.add('busy'); setTimeout(() => { if (S.view === 'scan' && cam.isConnected) check(CARS[S.car].p, via); }, 1250);
 }
 function check(k, via) {
+  if (S.cam === 'photo') { S.cam = 'live'; if (S.photo) { try { URL.revokeObjectURL(S.photo); } catch { } S.photo = ''; } }   // natijadan keyin skaner yana jonli kameraga qaytadi
   const recs = findRecs(k), d = new Date();
   const lid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   S.log.unshift({ id: lid, d: dmy(d), t: hm(d), ts: d.getTime(), k, f: recs.length > 0, via, u: S.me }); svSoon(); if (S.log.length > 500) S.log.length = 500;
@@ -790,7 +808,7 @@ function loginAs(u) {
   u.fails = 0; S.me = u.id; S.form = {}; const d = new Date(); u.last = `${dmy(d)} ${hm(d)}`; saveAuth();
   S.lastLogin = u.login; savePrefs(); S.stack = [];
   if (u.must) { dir = 'fwd'; S.view = 'newpw'; render(); return; }
-  SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); setTimeout(() => { try { OCR.init(); } catch { } }, 200); if (!store.get('seen250', false)) setTimeout(whatsNew, 1400);
+  SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); setTimeout(() => { try { OCR.init(); } catch { } }, 200); if (!store.get('seen260', false)) setTimeout(whatsNew, 1400);
   resetIdle(); svSoon();
 }
 const pwOk = p => p.length >= 8 && /\d/.test(p) && /[A-Za-zА-Яа-я]/.test(p);
@@ -899,7 +917,7 @@ const A = {
   shoot() { shoot('camera'); },
   gallery() { SFX.tap(); pickPhoto(); },
   photopick(b) { closeSheet(); check(b.dataset.k, S.photoVia || 'gallery'); },
-  livecam() { SFX.tap(); S.cam = 'live'; CAM.err = ''; dir = 'fade'; render(); },
+  livecam() { SFX.tap(); closeSheet(); S.cam = 'live'; CAM.err = ''; dir = 'fade'; render(); },
   samples() { SFX.tap(); camStop(); S.cam = 'sample'; dir = 'fade'; render(); },
   addrole() { SFX.tap(); openSheet(`<h3>${esc(tr('addRole'))}</h3><form data-f="addrole" novalidate><label class="lbl" for="rn">${esc(tr('roleNameL'))}</label><input class="field" id="rn" autocomplete="off" placeholder="${esc(tr('roleNamePh'))}"><p class="err" id="rn-e"></p>
 <p class="lbl" style="margin-top:6px">${esc(tr('rolePerms'))}</p><div class="card" style="padding:4px 14px">${PERMS.map(p => `<label class="perm"><div class="tx"><b>${esc(tr('p_' + p))}</b><small>${esc(tr('p_' + p + '_d'))}</small></div><input type="checkbox" name="rp" value="${p}" ${p === 'search' ? 'checked' : ''} class="chk"></label>`).join('')}</div>
@@ -1010,9 +1028,9 @@ function livePlate() {
   if (r.length === 2) { if (REG[r]) rl.innerHTML = `${ic('pin2', 13)}${esc(L2(REG[r]))} · ${esc(tr(legal ? 'typeOrg' : 'typeInd'))}`; else { rl.className = 'regline bad'; rl.textContent = tr('regionBad', r); } }
 }
 function whatsNew() {
-  store.set('seen250', true);
-  const it = [['cam', 'w1'], ['img', 'w2'], ['torch', 'w3'], ['roles', 'w4'], ['plane', 'w5']];
-  openSheet(`<div class="wn"><span class="wnv">2.5.0</span><h3>${esc(tr('newTitle'))}</h3><ul>${it.map(([i, k], j) => `<li style="animation-delay:${.08 + j * .07}s"><span class="ic">${ic(i, 20)}</span><div><b>${esc(tr(k))}</b><small>${esc(tr(k + 'd'))}</small></div></li>`).join('')}</ul><button class="btn" data-a="close">${esc(tr('gotIt'))}</button></div>`);
+  store.set('seen260', true);
+  const it = [['qr', 'w1'], ['img', 'w2'], ['gridf', 'w3'], ['cloud', 'w4'], ['pief', 'w5']];
+  openSheet(`<div class="wn"><span class="wnv">2.6.0</span><h3>${esc(tr('newTitle'))}</h3><ul>${it.map(([i, k], j) => `<li style="animation-delay:${.08 + j * .07}s"><span class="ic">${ic(i, 20)}</span><div><b>${esc(tr(k))}</b><small>${esc(tr(k + 'd'))}</small></div></li>`).join('')}</ul><button class="btn" data-a="close">${esc(tr('gotIt'))}</button></div>`);
 }
 function actSheet(a, fresh) {
   const u = user(a.u), r = a.rec || [];
