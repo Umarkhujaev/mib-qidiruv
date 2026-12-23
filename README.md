@@ -9,7 +9,7 @@
 |---|---|---|
 | Veb-sayt | https://mibqidiruv.markazcrm.uz | <img src="docs/qr/sayt.png" width="120" alt="Sayt QR"> |
 | Ilova prototipi (brauzerda) | https://mibqidiruv.markazcrm.uz/ilova/ | <img src="docs/qr/ilova.png" width="120" alt="Ilova QR"> |
-| Android ilova (APK 2.7.0, 45 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.7.0.apk<br>yoki [dist/MIB_Qidiruv_2.7.0.apk](dist/MIB_Qidiruv_2.7.0.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
+| Android ilova (APK 2.8.0, 45 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.8.0.apk<br>yoki [dist/MIB_Qidiruv_2.8.0.apk](dist/MIB_Qidiruv_2.8.0.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
 | Ochiq kod | https://github.com/Umarkhujaev/mib-qidiruv | <img src="docs/qr/github.png" width="120" alt="GitHub QR"> |
 
 <p>
@@ -19,6 +19,12 @@
 <img src="sayt/shots/rollar.jpg" width="200" alt="Rollar ekrani">
 </p>
 
+
+## 2.8.0 versiyada nima yangi (23.12.2026) — tezlik, galereya, ekran himoyasi
+
+- **Kamera tezroq.** Raqam belgisi avval klassik usulda (~20–30 ms) topiladi va faqat o'sha joy neyron tarmoq bilan o'qiladi; detektor faqat kerak bo'lganda ishlaydi. Faqat nishon atrofidagi qism o'qiladi, kadr nusxasi protsessor xotirasida olinadi (GPU→CPU nusxalash sekinlashtirardi). Kompyuterdagi sinovda kamera ochilgandan raqam o'qilguncha 0,3–0,44 s, natija ekranigacha ~0,65 s (2.7.0 da ~2,2 s). Neyron tarmoq alohida oqimda (Web Worker) ishlaydi — kamera tasviri qotmaydi.
+- **Galereya — birinchi tanlashda.** Tanlangan fayl avval xotiraga to'liq o'qiladi (bulutdagi fayl ham), rasm darhol ko'rinadi, o'qish ekran yangilanishiga bog'liq emas. Android ilovaga qaytganda natija kechiksa yoki «change» hodisasi kelmasa ham fayl yo'qolmaydi. Bitta mashinali rasm o'rtacha ~0,18 s (2.7.0 da ~0,39 s); bir nechta mashinali rasmda aniq o'tish qo'shiladi (sinov to'plami 15/16). O'qish 25 s dan oshsa — qo'lda kiritish taklif qilinadi; «Kameraga qaytish» tugmasi doim ko'rinadi.
+- **Skrinshot va ekran yozuvi taqiqlangan** (Android, FLAG_SECURE): skrinshot va ekran yozuvida ilova ekrani qora chiqadi, «so'nggi ilovalar» oynasida ham ko'rinmaydi. Sayt versiyasida brauzer bunga imkon bermaydi.
 
 ## 2.7.0 versiyada nima yangi (23.12.2026) — mentor izohlari bo'yicha
 

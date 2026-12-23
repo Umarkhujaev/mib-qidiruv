@@ -8,7 +8,7 @@ const OCR = (() => {
   const TO_D = { O: '0', Q: '0', D: '0', U: '0', C: '0', I: '1', L: '1', T: '1', J: '1', Z: '2', A: '4', S: '5', G: '6', B: '8', E: '8' };
   const TO_L = { '0': 'O', '1': 'I', '2': 'Z', '4': 'A', '5': 'S', '6': 'G', '7': 'T', '8': 'B' };
   const PAT = ['DDLDDDLL', 'DDDDDLLL'];
-  let det = null, rec = null, keys = null, ready = null, busy = false, FRAME = 560;
+  let det = null, rec = null, keys = null, ready = null, busy = false, FRAME = 480, THREADS = 1;
   const base = () => new URL('ocr/', location.href).href;
   const sizeOf = s => [s.naturalWidth || s.videoWidth || s.width, s.naturalHeight || s.videoHeight || s.height];
 
@@ -16,7 +16,11 @@ const OCR = (() => {
     if (ready) return ready;
     ready = (async () => {
       if (!window.ort) throw new Error('ocr-missing');
-      ort.env.wasm.wasmPaths = base(); ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1;   // Android ilovada bir nechta yadro ort.env.wasm.proxy = false; ort.env.logLevel = 'error';
+      // O'qish alohida oqimda (Web Worker) — kamera tasviri va tugmalar qotmaydi.
+      // Bir nechta yadro faqat sahifa izolyatsiyalangan bo'lsa (Android ilova) va avval xato bermagan bo'lsa.
+      let mt = false; try { mt = !!self.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined' && !localStorage.getItem('mibq.ort1'); } catch { }
+      ort.env.wasm.wasmPaths = base(); ort.env.wasm.numThreads = mt ? Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1;
+      ort.env.wasm.proxy = true; ort.env.logLevel = 'error'; THREADS = ort.env.wasm.numThreads;
       const o = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
       det = await ort.InferenceSession.create(base() + 'det.onnx', o);
       rec = await ort.InferenceSession.create(base() + 'rec.onnx', o);
@@ -25,7 +29,7 @@ const OCR = (() => {
       const c = document.createElement('canvas'); c.width = 96; c.height = 32; await detect(c, 96); await read(c, { x0: 0, y0: 0, x1: 96, y1: 32 });   // qizdirish: birinchi o'qish kutilmasin
       return true;
     })();
-    ready.catch(() => { ready = null; });
+    ready.catch(() => { ready = null; try { if (THREADS > 1) localStorage.setItem('mibq.ort1', '1'); } catch { } });   // ko'p oqim ishlamasa — keyingi ochilishda bitta oqim
     return ready;
   }
 
@@ -104,6 +108,54 @@ const OCR = (() => {
   }
 
 
+
+  /* --- 0. Tez yo'l: raqam belgisini klassik usulda topish (~20 ms) ---
+     Belgi — oq fonda qora belgilar qatori: gorizontal keskin o'tishlar zich joylashgan to'rtburchak.
+     Shunday joylar topiladi va faqat ular neyron tanib oluvchi bilan o'qiladi (detektor kerak bo'lmaydi). */
+  function findPlates(src, max = 6, maxSide = 900) {
+    const [SW, SH] = sizeOf(src), sc = Math.min(1, maxSide / Math.max(SW, SH)), W = Math.max(40, Math.round(SW * sc)), H = Math.max(40, Math.round(SH * sc));
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H).data, n = W * H, g = new Uint8Array(n);
+    for (let i = 0; i < n; i++) g[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 151 + d[i * 4 + 2] * 28) >> 8;
+    const E = new Uint8Array(n);
+    for (let y = 0; y < H; y++) for (let xx = 1; xx < W; xx++) { const i = y * W + xx; if (Math.abs(g[i] - g[i - 1]) > 34) E[i] = 1; }
+    const r = Math.max(3, Math.round(W / 90)), D = new Uint8Array(n), pre = new Int32Array(W + 1);
+    for (let y = 0; y < H; y++) {
+      pre[0] = 0; for (let xx = 0; xx < W; xx++) pre[xx + 1] = pre[xx] + E[y * W + xx];
+      for (let xx = 0; xx < W; xx++) { const a = Math.max(0, xx - r), b = Math.min(W, xx + r + 1); if (pre[b] - pre[a] >= 3) D[y * W + xx] = 1; }
+    }
+    const lab = new Uint8Array(n), st = [], out = [];
+    for (let i = 0; i < n; i++) {
+      if (!D[i] || lab[i]) continue;
+      let minx = W, maxx = 0, miny = H, maxy = 0, cnt = 0; st.push(i); lab[i] = 1;
+      while (st.length) { const j = st.pop(), jx = j % W, jy = (j / W) | 0; cnt++; if (jx < minx) minx = jx; if (jx > maxx) maxx = jx; if (jy < miny) miny = jy; if (jy > maxy) maxy = jy;
+        if (jx > 0 && D[j - 1] && !lab[j - 1]) { lab[j - 1] = 1; st.push(j - 1); } if (jx < W - 1 && D[j + 1] && !lab[j + 1]) { lab[j + 1] = 1; st.push(j + 1); }
+        if (jy > 0 && D[j - W] && !lab[j - W]) { lab[j - W] = 1; st.push(j - W); } if (jy < H - 1 && D[j + W] && !lab[j + W]) { lab[j + W] = 1; st.push(j + W); } }
+      const bw = maxx - minx + 1, bh = maxy - miny + 1, ar = bw / bh, fill = cnt / (bw * bh);
+      if (ar < .6 || ar > 10 || bh < 5 || bh > H * .3 || bw < 5 || bw > W * .9 || fill < .4) continue;
+      let e = 0; for (let y = miny; y <= maxy; y++) for (let xx = minx; xx <= maxx; xx++) e += E[y * W + xx];
+      const dens = e / (bw * bh); if (dens < .07 || dens > .6) continue;
+      out.push({ x: minx, y: miny, w: bw, h: bh, score: dens * fill });
+    }
+    out.sort((a, b) => a.x - b.x);   // bir qatordagi bo'laklar (hudud kodi | raqam) birlashtiriladi
+    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+      const a = out[i], b = out[j]; if (!a || !b) continue;
+      const ov = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y), hh = Math.max(a.h, b.h), gap = b.x - (a.x + a.w);
+      if (ov > hh * .5 && Math.min(a.h, b.h) > hh * .55 && gap < hh * 1.4 && (b.x + b.w - a.x) / hh < 9) {
+        out[i] = { x: a.x, y: Math.min(a.y, b.y), w: Math.max(a.x + a.w, b.x + b.w) - a.x, h: Math.max(a.y + a.h, b.y + b.h) - Math.min(a.y, b.y), score: a.score + b.score }; out[j] = null;
+      }
+    }
+    const all = out.filter(Boolean).filter(o => { const ar = o.w / o.h; return ar >= 2 && ar <= 10 && o.w >= W * .03; })
+      .map(o => { const ar = o.w / o.h; return { ...o, score: o.score * Math.min(1, o.w / (W * .08)) / (1 + Math.abs(Math.log(ar / 4.6))) }; })
+      .sort((a, b) => b.score - a.score);
+    const keep = [];
+    for (const o of all) { if (keep.some(k => !(o.x > k.x + k.w || o.x + o.w < k.x || o.y > k.y + k.h || o.y + o.h < k.y))) continue; keep.push(o); if (keep.length >= max) break; }
+    // o'qish uchun chegara (asl o'lchamda), chap tomonda hudud kodi uchun zaxira
+    const top = keep[0]?.score || 1;
+    return keep.map(o => { const lx = o.w * (o.w / o.h < 4 ? .35 : .1); return { rel: o.score / top, x0: Math.max(0, (o.x - lx) / sc), y0: Math.max(0, (o.y - o.h * .3) / sc), x1: Math.min(SW, (o.x + o.w + o.w * .08) / sc), y1: Math.min(SH, (o.y + o.h * 1.3) / sc), p: .9, q: 1 }; });
+  }
+
   /* --- 3. Topilgan yozuvlardan raqam yig'ish --- */
   // Raqam belgisi ba'zan ikki bo'lak bo'lib topiladi (hudud kodi «01» va «A 123 BC», yoki ikki qatorli belgi) — qo'shni bo'laklar ham birlashtiriladi.
   function groups(boxes) {
@@ -119,13 +171,16 @@ const OCR = (() => {
   }
   async function platesFrom(src, boxes, inBase, opt = {}) {
     const [W0, H0] = sizeOf(src), found = new Map(), raw = [];
-    const cand = boxes.filter(b => { const w = b.x1 - b.x0, h = b.y1 - b.y0, r = w / h; return h >= 8 && r > .8 && r < 16; })
-      .sort((a, b) => b.p * (b.x1 - b.x0) - a.p * (a.x1 - a.x0)).slice(0, opt.max || 24);
-    const txt = new Map();
+    let cand = boxes.filter(b => { const w = b.x1 - b.x0, h = b.y1 - b.y0, r = w / h; return h >= 8 && r > .8 && r < 16; });
+    if (!opt.keepOrder) cand.sort((a, b) => b.p * (b.x1 - b.x0) - a.p * (a.x1 - a.x0));
+    cand = cand.slice(0, opt.max || 24);
+    const txt = new Map(); let nRead = 0, nSure = 0;
     for (const b of cand) {
+      if (opt.stop && nSure && nRead >= opt.stop && (b.rel ?? 0) < .55) break;   // ishonchli raqam topildi, qolganlari zaif — o'qimaymiz
       const pads = opt.fast ? [.2] : [0, .25], rs = [];
       for (const pd of pads) rs.push(await read(src, b, pd));
-      txt.set(b, rs); raw.push(rs.map(r => r.t).join('/'));
+      txt.set(b, rs); raw.push(rs.map(r => r.t).join('/')); nRead++;
+      if (opt.stop && rs.some(r => candidates(r.t, inBase).slice(0, 1).some(c => sure({ s: c.s + r.c * 12, k: c.k }, inBase)))) nSure++;
     }
     for (const g of groups(cand)) {
       const lists = g.map(b => txt.get(b) || []); if (lists.some(l => !l.length)) continue;
@@ -149,35 +204,54 @@ const OCR = (() => {
     busy = true; try { await init(); return await fn(); } finally { busy = false; }
   }
 
-  /* Galereya rasmi yoki suratga olingan kadr: barcha raqamlar */
+  /* Galereya rasmi yoki suratga olingan kadr */
+  const SURE = 37; const sure = (x, inBase) => x.s >= SURE || (inBase && inBase(x.k));   // aniq qolip + to'g'ri hudud kodi
+  function prepSrc(img) {   // juda katta suratni (12 MP) bir marta 2000 px ga kichraytiramiz — keyingi barcha amallar tezroq
+    const [W0, H0] = sizeOf(img), k = Math.min(1, 2000 / Math.max(W0, H0)); if (k >= 1) return { src: img, k: 1 };
+    const c = document.createElement('canvas'); c.width = Math.round(W0 * k); c.height = Math.round(H0 * k); c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, c.width, c.height); return { src: c, k };
+  }
+  const scaleOut = (r, k) => k === 1 ? r : { ...r, list: r.list.map(x => ({ ...x, box: { x: x.box.x / k, y: x.box.y / k, w: x.box.w / k, h: x.box.h / k } })) };
   function readImage(img, inBase, onStep) {
     return lock(async () => {
-      const [W0, H0] = sizeOf(img), raw = [];
+      const { src, k } = prepSrc(img), [W0, H0] = sizeOf(src), raw = [];
       onStep?.(.1);
-      // 1-o'tish: tez (960 px, bitta o'qish). Ishonchli raqam topilsa — darhol javob.
-      let boxes = await detect(img, 640); onStep?.(.35);
-      let r = await platesFrom(img, boxes, inBase, { fast: true, max: 16 }); raw.push(...r.raw); onStep?.(.6);
-      const sure = x => x.s >= 40 || (inBase && inBase(x.k));
-      if (!r.list.length || !r.list.every(sure)) {   // 2-o'tish: aniqroq (1280 px, ikki xil kesish)
-        boxes = await detect(img, 1280); const r2 = await platesFrom(img, boxes, inBase); raw.push(...r2.raw); onStep?.(.85);
-        if (r2.list.length >= r.list.length) r = r2;
-      }
-      if (!r.list.length && Math.max(W0, H0) > 1400) {   // kichik raqamlar uchun kattaroq o'lchamda yana bir marta
-        boxes = await detect(img, 1920); const r3 = await platesFrom(img, boxes, inBase); raw.push(...r3.raw); r = r3;
+      // 1) tez yo'l: belgini klassik usulda topib, faqat o'sha joyni o'qish
+      let r = await platesFrom(src, findPlates(src, 6), inBase, { fast: true, max: 6, keepOrder: true, stop: 2 }); raw.push(...r.raw); onStep?.(.3);
+      // 2) neyron detektor (640 px), 3) aniqroq (1280 px), 4) kichik raqamlar uchun 1920 px
+      const multi = r.list.length >= 2;   // bir nechta mashina — to'liqroq qidiramiz (aniq o'tish), natijalar birlashtiriladi
+      const union = (a, b) => { const m = new Map(); for (const x of [...a.list, ...b.list]) { const o = m.get(x.k); if (!o || o.s < x.s) m.set(x.k, x); } return { list: [...m.values()].sort((p, q) => q.s - p.s), raw: [] }; };
+      for (const [ms, fast] of [[640, true], [1280, false], [1920, false]]) {
+        if (!multi && r.list.length && r.list.every(x => sure(x, inBase))) break;
+        if (multi && ms === 640) continue;
+        if (ms === 1920 && (r.list.length || Math.max(W0, H0) < 1400)) break;
+        const r2 = await platesFrom(src, await detect(src, ms), inBase, fast ? { fast: true, max: 16 } : {}); raw.push(...r2.raw);
+        r = union(r, r2);
+        onStep?.(ms === 640 ? .55 : .85);
+        if (multi) break;
       }
       onStep?.(1);
+      r = scaleOut(r, k);
       return { best: r.list[0] || null, all: r.list, raw: raw.join(' | ') };
     }, true);
   }
 
-  /* Jonli kamera kadri: tez, bitta o'tish */
-  function readFrame(src, inBase) {
+  /* Jonli kamera kadri: faqat nishon atrofidagi qism o'qiladi (tez) */
+  let fno = 0;
+  function readFrame(src, inBase, roi) {
     return lock(async () => {
-      const boxes = await detect(src, FRAME);
-      const r = await platesFrom(src, boxes, inBase, { fast: true, max: 6 });
-      return { best: r.list[0] || null, all: r.list, raw: r.raw.join(' | ') };
+      const [VW, VH] = sizeOf(src); const [rx, ry, rw, rh] = roi || [0, 0, VW, VH];
+      const c = document.createElement('canvas'), k = Math.min(1, 960 / Math.max(rw, rh)); c.width = Math.max(32, Math.round(rw * k)); c.height = Math.max(32, Math.round(rh * k));
+      c.getContext('2d', { willReadFrequently: true }).drawImage(src, rx, ry, rw, rh, 0, 0, c.width, c.height);   // kadrning bir lahzalik nusxasi (protsessor xotirasida — keyingi o'qishlar tez)
+      let r = await platesFrom(c, findPlates(c, 4, 640), inBase, { fast: true, max: 4, keepOrder: true, stop: 1 });
+      if (!(r.list[0] && sure(r.list[0], inBase)) && (fno++ % 2 === 0 || !r.list.length)) {
+        const r2 = await platesFrom(c, await detect(c, FRAME), inBase, { fast: true, max: 5 });
+        if (r2.list.length && (!r.list.length || r2.list[0].s > r.list[0].s)) r = r2;
+      }
+      const map = x => ({ ...x, box: { x: rx + x.box.x / k, y: ry + x.box.y / k, w: x.box.w / k, h: x.box.h / k } });
+      const list = r.list.map(map);
+      return { best: list[0] || null, all: list, raw: r.raw.join(' | ') };
     }, false);
   }
 
-  return { init, readImage, readFrame, candidates, get busy() { return busy; }, get ready() { return !!det; } };
+  return { init, readImage, readFrame, candidates, findPlates, get threads() { return THREADS; }, get busy() { return busy; }, get ready() { return !!det; } };
 })();

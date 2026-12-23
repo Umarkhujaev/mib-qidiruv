@@ -371,7 +371,7 @@ ${A.reg.length ? `<p class="sec">${esc(tr('anReg'))}</p><div class="card regs">$
 <div class="perm"><div class="tx"><b>${esc(tr('vibration'))}</b><small>${esc(tr('vibrationSub'))}</small></div><button class="sw" role="switch" aria-checked="${S.vib}" data-a="pref" data-k="vib" aria-label="${esc(tr('vibration'))}"></button></div></div>
 <div class="rows" style="margin-top:14px">
 <button class="row" data-a="changepw"><span class="ic">${ic('key')}</span><span class="tx"><b>${esc(tr('changePw'))}</b></span><span class="go">${ic('go', 18)}</span></button>
-<button class="row" data-a="whatsnew"><span class="ic">${ic('gift')}</span><span class="tx"><b>${esc(tr('newTitle'))}</b><small>2.7.0</small></span><span class="go">${ic('go', 18)}</span></button>
+<button class="row" data-a="whatsnew"><span class="ic">${ic('gift')}</span><span class="tx"><b>${esc(tr('newTitle'))}</b><small>2.8.0</small></span><span class="go">${ic('go', 18)}</span></button>
 <button class="row" data-a="about"><span class="ic">${ic('info')}</span><span class="tx"><b>${esc(tr('about'))}</b><small>${esc(tr('aboutSub'))}</small></span><span class="go">${ic('go', 18)}</span></button>
 <button class="row" data-a="lock"><span class="ic">${ic('lock')}</span><span class="tx"><b>${esc(tr('lock'))}</b></span></button>
 <button class="row dng" data-a="logout"><span class="ic">${ic('logout')}</span><span class="tx"><b>${esc(tr('logout'))}</b></span></button></div></div>`;
@@ -557,7 +557,7 @@ function showRead(k) { const det = $('#det'), tg = det?.querySelector('.tag span
 function accept(k, via) {
   const cam = $('#cam'); if (!cam || cam.classList.contains('busy')) return; CAM.last = '';
   showRead(k); cam.classList.add('busy', 'found-plate'); SFX.shutter(); buzz(20);
-  setTimeout(() => { if (S.view === 'scan' && cam.isConnected) check(k, via); }, 320);
+  setTimeout(() => { if (S.view === 'scan' && cam.isConnected) check(k, via); }, 200);
 }
 async function liveLoop(id) {   // navbatdagi o'qish faqat oldingisi tugagach boshlanadi — telefon qotmaydi
   while (CAM.loop === id && S.view === 'scan' && S.cam === 'live') {
@@ -575,10 +575,13 @@ function placeDet(v, box) {   // topilgan raqam ustiga ramka (video -> ekran koo
 async function autoRead() {   // jonli kadr: neyron detektor butun kadrdan yozuvlarni topadi, raqamga o'xshaganlari o'qiladi
   const v = $('#vid'), cam = $('#cam');
   if (!v || !v.videoWidth || S.view !== 'scan' || document.hidden || !cam || cam.classList.contains('busy') || $('#ocrst')?.dataset.s !== 'ready' || OCR.busy) return null;
-  let r = null; try { r = await OCR.readFrame(v, inBase); } catch { return null; }
+  // faqat nishon atrofidagi kenglik o'qiladi: kadr kichik — javob tez
+  const c0 = cropFor(v, false), VW = v.videoWidth, VH = v.videoHeight;
+  let roi = null; if (c0) { const [, y, , h] = c0, hh = Math.min(VH, Math.max(h * 2.2, VH * .3)), yy = Math.max(0, Math.min(VH - hh, y + h / 2 - hh / 2)); roi = [0, Math.round(yy), VW, Math.round(hh)]; }
+  let r = null; try { r = await OCR.readFrame(v, inBase, roi); } catch { return null; }
   if (!r || S.view !== 'scan' || S.cam !== 'live') return r;
   const b = r.best;
-  if (b && b.s >= 25) { placeDet(v, [b.box.x, b.box.y, b.box.w, b.box.h]); showRead(b.k); if (b.s >= 120 || b.s >= 40 || b.k === CAM.last) accept(b.k, 'camera'); else CAM.last = b.k; }
+  if (b && b.s >= 25) { placeDet(v, [b.box.x, b.box.y, b.box.w, b.box.h]); showRead(b.k); if (b.s >= 37 || b.k === CAM.last) accept(b.k, 'camera'); else CAM.last = b.k; }
   else { CAM.last = ''; $('#det')?.classList.remove('on'); }
   return r;
 }
@@ -587,17 +590,23 @@ function snapPhoto() {   // tugma: kadrni to'liq o'lchamda olib, galereyadagi ka
   if (!v || !v.videoWidth) { toast(tr('camWait'), 'cam'); return; }
   const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
   SFX.shutter(); buzz(20); cam?.classList.add('snap');
-  c.toBlob(b => { if (!b) return; if (S.photo) URL.revokeObjectURL(S.photo); S.photo = URL.createObjectURL(b); S.photoVia = 'camera'; S.cam = 'photo'; camStop(); dir = 'fade'; render(); }, 'image/jpeg', .92);
+  c.toBlob(b => { if (!b) return; if (S.photo) URL.revokeObjectURL(S.photo); S.photo = URL.createObjectURL(b); S.photoJob = ''; S.photoVia = 'camera'; S.cam = 'photo'; camStop(); dir = 'fade'; render(); }, 'image/jpeg', .92);
 }
-async function readPhoto() {
-  const img = $('#camimg'), cam = $('#cam'); if (!img || !cam) return;
-  if (!img.complete || !img.naturalWidth) await new Promise(r => { img.onload = r; img.onerror = r; });
-  cam.classList.add('busy'); const bt = $('#busyt'); if (bt) bt.textContent = tr('ocrReading');
+async function readPhoto(again) {
+  const url = S.photo, cam0 = $('#cam'); if (!url || !cam0) return;
+  if (S.photoJob === url && !again) { if (S.photoBusy) cam0.classList.add('busy'); else if (S.photoList) drawBoxes(S.photoImg, S.photoList); return; }   // bu rasm allaqachon o'qilyapti / o'qilgan
+  S.photoJob = url; S.photoBusy = true; S.photoList = null;
+  cam0.classList.add('busy'); const bt = $('#busyt'); if (bt) bt.textContent = tr(OCR.ready ? 'ocrReading' : 'ocrLoading');
+  const img = new Image(); img.src = url;
+  try { await img.decode(); } catch { await new Promise(r => { if (img.complete) r(); else { img.onload = r; img.onerror = r; } }); }
   let r = null; const t0 = performance.now();
-  try { const bt0 = $('#busyt'); if (bt0) bt0.textContent = tr('ocrLoading'); await OCR.init(); r = await OCR.readImage(img, inBase, p => { const t = $('#busyt'); if (t) t.textContent = tr('ocrReading') + ' ' + Math.round(p * 100) + '%'; }); } catch { }
-  if (S.view !== 'scan' || !cam.isConnected) return;
-  cam.classList.remove('busy');
-  const list = r?.all || [];
+  if (img.naturalWidth) { try { await OCR.init(); r = await Promise.race([OCR.readImage(img, inBase, p => { const t = $('#busyt'); if (t) t.textContent = tr('ocrReading') + ' ' + Math.round(p * 100) + '%'; }), sleep(25000).then(() => null)]); } catch { } }   // 25 s dan oshsa — qo'lda kiritish taklif qilinadi
+  if (S.photo !== url) return;   // boshqa rasm tanlandi
+  S.photoBusy = false; S.photoImg = img;
+  $('#cam')?.classList.remove('busy');
+  if (S.view !== 'scan') return;
+  if (!img.naturalWidth) { SFX.err(); toast(tr('photoFail'), 'alert'); return; }
+  const list = r?.all || []; S.photoList = list;
   if (!list.length) { SFX.err(); openSheet(`<h3>${esc(tr('ocrNoneT'))}</h3><p class="sp">${esc(tr('ocrNoneSub'))}</p><div class="rows"><button class="row" data-a="gallery"><span class="ic">${ic('img')}</span><span class="tx"><b>${esc(tr('otherPhoto'))}</b></span><span class="go">${ic('go', 18)}</span></button><button class="row" data-a="manual"><span class="ic">${ic('edit')}</span><span class="tx"><b>${esc(tr('manualShort'))}</b></span><span class="go">${ic('go', 18)}</span></button><button class="row" data-a="livecam"><span class="ic">${ic('cam')}</span><span class="tx"><b>${esc(tr('backToCam'))}</b></span><span class="go">${ic('go', 18)}</span></button></div>`); return; }
   drawBoxes(img, list);
   const via = S.photoVia || 'gallery';
@@ -616,11 +625,34 @@ function photoSheet(list, sec) {
   const hits = list.filter(x => inBase(x.k)).length;
   openSheet(`<h3>${esc(tr('photoFound', list.length))}</h3><p class="sp">${esc(tr('photoSub', hits, sec))}</p><div class="rows">${list.map(x => { const hit = inBase(x.k); return `<button class="row" data-a="photopick" data-k="${x.k}"><span class="tx">${plate(x.k, 's')}</span><span class="chip ${hit ? 'r' : 'g'}"><i></i>${esc(tr(hit ? 'inBaseChip' : 'notInBaseChip'))}</span><span class="go">${ic('go', 18)}</span></button>`; }).join('')}</div><button class="btn ghost" data-a="close" style="margin-top:12px">${esc(tr('close'))}</button>`);
 }
-let gInput = null;
+let gInput = null, pickT = 0, lastPick = null;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function fileBytes(f) {   // bulutdagi (Telegram, Drive) fayl birinchi o'qishda hali tushmagan bo'lishi mumkin — qayta urinamiz
+  for (let i = 0; i < 4; i++) { try { const b = await f.arrayBuffer(); if (b && b.byteLength) return b; } catch { } await sleep(400 * (i + 1)); }
+  return null;
+}
+async function onPhotoFile(f) {
+  if (!f || f === lastPick) return; lastPick = f; pickT = 0;
+  camStop(); closeSheet(); S.photoVia = 'gallery'; S.cam = 'photo'; S.photoJob = ''; if (S.photo) { try { URL.revokeObjectURL(S.photo); } catch { } S.photo = ''; }
+  if (S.view !== 'scan') { S.stack = []; S.view = 'scan'; } dir = 'fade'; render();
+  const cam = $('#cam'); cam?.classList.add('busy'); const bt = $('#busyt'); if (bt) bt.textContent = tr('photoWait');
+  const buf = await fileBytes(f);
+  if (!buf) { $('#cam')?.classList.remove('busy'); SFX.err(); toast(tr('photoFail'), 'alert'); S.cam = 'live'; render(); return; }
+  S.photo = URL.createObjectURL(new Blob([buf], { type: f.type || 'image/jpeg' })); render();   // rasm darhol ko'rinadi, o'qish boshlanadi
+}
 function pickPhoto() {
   if (!gInput) { gInput = document.createElement('input'); gInput.type = 'file'; gInput.accept = 'image/*'; gInput.hidden = true; document.body.appendChild(gInput);
-    gInput.addEventListener('change', () => { const f = gInput.files?.[0]; if (!f) return; if (S.photo) URL.revokeObjectURL(S.photo); S.photo = URL.createObjectURL(f); S.photoVia = 'gallery'; S.cam = 'photo'; camStop(); closeSheet(); dir = 'fade'; if (S.view !== 'scan') { S.stack = []; S.view = 'scan'; } render(); }); }
-  gInput.value = ''; gInput.click();
+    gInput.addEventListener('change', () => onPhotoFile(gInput.files?.[0]));
+    gInput.addEventListener('cancel', () => { pickT = 0; if (S.view === 'scan' && S.cam === 'live' && S.me) camStart(); }); }
+  lastPick = null; gInput.value = ''; pickT = Date.now(); gInput.click();
+}
+// Ilovaga qaytilganda fayl tanlash natijasi kechikib kelsa ham yo'qolmasin (ba'zi telefonlarda «change» kelmaydi)
+function pickReturned() {
+  setTimeout(() => {
+    if (pickT && gInput?.files?.[0] && gInput.files[0] !== lastPick) return onPhotoFile(gInput.files[0]);
+    const fx = $('#fxls'); if (fx?.files?.[0] && fx.files[0] !== importFile.last) return importFile(fx.files[0]);
+    if (pickT && Date.now() - pickT > 1500) { pickT = 0; if (S.view === 'scan' && S.cam === 'live' && S.me && !document.hidden) camStart(); }
+  }, 1600);
 }
 function armScan() {
   if (S.cam === 'live') { camStart(); return; }
@@ -640,12 +672,12 @@ function armScan() {
 function shoot(via) {
   const cam = $('#cam'); if (!cam || cam.classList.contains('busy')) return;
   if (S.cam === 'live') { snapPhoto(); return; }
-  if (S.cam === 'photo') { readPhoto(); return; }
+  if (S.cam === 'photo') { readPhoto(true); return; }
   $('#det')?.classList.add('on'); SFX.shutter(); buzz(20);
   cam.classList.add('busy'); setTimeout(() => { if (S.view === 'scan' && cam.isConnected) check(CARS[S.car].p, via); }, 1250);
 }
 function check(k, via) {
-  if (S.cam === 'photo') { S.cam = 'live'; if (S.photo) { try { URL.revokeObjectURL(S.photo); } catch { } S.photo = ''; } }   // natijadan keyin skaner yana jonli kameraga qaytadi
+  if (S.cam === 'photo') { S.cam = 'live'; if (S.photo) { try { URL.revokeObjectURL(S.photo); } catch { } S.photo = ''; } S.photoJob = ''; S.photoList = null; }   // natijadan keyin skaner yana jonli kameraga qaytadi
   const recs = findRecs(k), d = new Date();
   const lid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   S.log.unshift({ id: lid, d: dmy(d), t: hm(d), ts: d.getTime(), k, f: recs.length > 0, via, u: S.me }); svSoon(); if (S.log.length > 500) S.log.length = 500;
@@ -788,7 +820,7 @@ function loginAs(u) {
   u.fails = 0; S.me = u.id; S.form = {}; const d = new Date(); u.last = `${dmy(d)} ${hm(d)}`; saveAuth();
   S.lastLogin = u.login; savePrefs(); S.stack = [];
   if (u.must) { dir = 'fwd'; S.view = 'newpw'; render(); return; }
-  SFX.login(); dir = 'fade'; S.view = 'admin'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); try { OCR.init(); } catch { } if (!store.get('seen270', false)) setTimeout(whatsNew, 1400);
+  SFX.login(); dir = 'fade'; S.view = 'admin'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); try { OCR.init(); } catch { } if (!store.get('seen280', false)) setTimeout(whatsNew, 1400);
   resetIdle(); svSoon();
 }
 const pwOk = p => p.length >= 8 && /\d/.test(p) && /[A-Za-zА-Яа-я]/.test(p);
@@ -853,6 +885,7 @@ function saveImport(pc) {
   S.imp = null; persistBase(); return rows.length;
 }
 function importFile(f) {
+  if (!f || f === importFile.last) return; importFile.last = f; delete $('#fxls')?.dataset.picking;
   const steps = ['st_read', 'st_find', 'st_check', 'st_done'];
   openSheet(`<h3>${esc(tr('importTitle'))}</h3><div class="ifile">${ic(/\.docx?$/i.test(f.name) ? 'doc' : 'xls', 22)}<div><b>${esc(f.name)}</b><small>${(f.size / 1024).toFixed(1).replace('.', ',')} KB</small></div></div><ul class="isteps">${steps.map(k => `<li>${esc(tr(k))}</li>`).join('')}</ul><div class="progress"><i></i></div>`);
   const li = [...sheet.querySelectorAll('.isteps li')], on = i => li.forEach((x, j) => { x.className = j < i ? 'dn' : j === i ? 'cur' : ''; });
@@ -899,7 +932,7 @@ const A = {
   shoot() { shoot('camera'); },
   gallery() { SFX.tap(); pickPhoto(); },
   photopick(b) { closeSheet(); check(b.dataset.k, S.photoVia || 'gallery'); },
-  livecam() { SFX.tap(); closeSheet(); S.cam = 'live'; CAM.err = ''; dir = 'fade'; render(); },
+  livecam() { SFX.tap(); closeSheet(); S.cam = 'live'; S.photoJob = ''; S.photoList = null; CAM.err = ''; dir = 'fade'; render(); },
   samples() { SFX.tap(); camStop(); S.cam = 'sample'; dir = 'fade'; render(); },
   addrole() { SFX.tap(); openSheet(`<h3>${esc(tr('addRole'))}</h3><form data-f="addrole" novalidate><label class="lbl" for="rn">${esc(tr('roleNameL'))}</label><input class="field" id="rn" autocomplete="off" placeholder="${esc(tr('roleNamePh'))}"><p class="err" id="rn-e"></p>
 <p class="lbl" style="margin-top:6px">${esc(tr('rolePerms'))}</p><div class="card" style="padding:4px 14px">${PERMS.map(p => `<label class="perm"><div class="tx"><b>${esc(tr('p_' + p))}</b><small>${esc(tr('p_' + p + '_d'))}</small></div><input type="checkbox" name="rp" value="${p}" ${p === 'search' ? 'checked' : ''} class="chk"></label>`).join('')}</div>
@@ -953,7 +986,7 @@ const A = {
   deluser() { const du = user(S.uid); if (du) delete PW[du.login]; setTimeout(saveAuth, 0); S.users = S.users.filter(u => u.id !== S.uid); SFX.ok(); S.stack.pop(); dir = 'bk'; S.view = 'users'; closeSheet(); render(); toast(tr('saved')); },
   role(b) { S.rid = b.dataset.r; SFX.tap(); go('role'); },
   perm(b) { const r = S.roles.find(x => x.id === S.rid), p = b.dataset.p; r.perms = r.perms.includes(p) ? r.perms.filter(x => x !== p) : [...r.perms, p]; if (p === 'journal_all' && r.perms.includes(p) && !r.perms.includes('journal_own')) r.perms.push('journal_own'); SFX.tap(); b.setAttribute('aria-checked', r.perms.includes(p)); snap(); },
-  pickfile() { $('#fxls').value = ''; $('#fxls').click(); },
+  pickfile() { const fx = $('#fxls'); importFile.last = null; fx.value = ''; fx.dataset.picking = '1'; fx.click(); },
   saveimp() { const n = saveImport(S.imp.pc ?? S.imp.guess); SFX.ok(); S.stack.pop(); S.view = 'base'; dir = 'bk'; render(); toast(tr('baseSaved', n)); },
   whatsnew() { whatsNew(); },
   reveal(b) { if (!document.body.classList.contains('rec')) { b.classList.toggle('on'); SFX.tap(); } },
@@ -1010,9 +1043,9 @@ function livePlate() {
   if (r.length === 2) { if (REG[r]) rl.innerHTML = `${ic('pin2', 13)}${esc(L2(REG[r]))} · ${esc(tr(legal ? 'typeOrg' : 'typeInd'))}`; else { rl.className = 'regline bad'; rl.textContent = tr('regionBad', r); } }
 }
 function whatsNew() {
-  store.set('seen270', true);
+  store.set('seen280', true);
   const it = [['cam', 'w1'], ['admin', 'w2'], ['book', 'w3'], ['cloud', 'w4'], ['list', 'w5']];
-  openSheet(`<div class="wn"><span class="wnv">2.7.0</span><h3>${esc(tr('newTitle'))}</h3><ul>${it.map(([i, k], j) => `<li style="animation-delay:${.08 + j * .07}s"><span class="ic">${ic(i, 20)}</span><div><b>${esc(tr(k))}</b><small>${esc(tr(k + 'd'))}</small></div></li>`).join('')}</ul><button class="btn" data-a="close">${esc(tr('gotIt'))}</button></div>`);
+  openSheet(`<div class="wn"><span class="wnv">2.8.0</span><h3>${esc(tr('newTitle'))}</h3><ul>${it.map(([i, k], j) => `<li style="animation-delay:${.08 + j * .07}s"><span class="ic">${ic(i, 20)}</span><div><b>${esc(tr(k))}</b><small>${esc(tr(k + 'd'))}</small></div></li>`).join('')}</ul><button class="btn" data-a="close">${esc(tr('gotIt'))}</button></div>`);
 }
 function actSheet(a, fresh) {
   const u = user(a.u), r = a.rec || [];
@@ -1136,7 +1169,7 @@ async function start(d) {
   $('#spl-t').textContent = tr('tagline');
   const sp0 = $('#spl-p'); if (sp0) setTimeout(() => scramble(sp0, '50 A 123 BC', 800), 500);
   await loadAuth();
-  document.addEventListener('visibilitychange', () => { if (document.hidden) camStop(); else if (S.view === 'scan' && S.cam === 'live' && S.me) camStart(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) camStop(); else if (pickT || $('#fxls')?.dataset.picking) pickReturned(); else if (S.view === 'scan' && S.cam === 'live' && S.me) camStart(); });
   const restored = d && Array.isArray(d.users);
   if (restored) { for (const k of KEEP) if (k in d) S[k] = d[k]; }
   else { const sb = store.get('base', null); if (sb && Array.isArray(sb.rows) && sb.rows.length) { S.base = sb; S.base.stored = true; } else { try { await loadSample(false); } catch { } } }
@@ -1145,7 +1178,8 @@ async function start(d) {
   if (S.view === 'result' && !S.res) S.view = 'scan';
   if (['picker', 'newpw'].includes(S.view)) S.view = S.me ? 'scan' : 'login';
   if (S.view === 'splash') S.view = S.lang ? 'login' : 'lang';
-  render(); resetIdle(); setTimeout(() => { try { OCR.init(); } catch { } }, 1500);   // o'qish moduli ilova ochilishi bilan tayyorlanadi
+  render(); resetIdle(); setTimeout(() => { try { OCR.init(); } catch { } }, 300);
+  $('#fxls')?.addEventListener('cancel', e => { delete e.target.dataset.picking; });   // o'qish moduli ilova ochilishi bilan tayyorlanadi
   setInterval(() => svSync(), 4000); addEventListener('online', () => svSync(true)); document.addEventListener('visibilitychange', () => { if (!document.hidden) svSync(true); });
   setInterval(() => { const c = $('#netcard'); if (c) c.outerHTML = netCard(); }, 15000);
   const sp = $('#splash');

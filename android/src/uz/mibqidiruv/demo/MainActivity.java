@@ -73,6 +73,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // Skrinshot, ekran yozuvi va «so'nggi ilovalar» oynasidagi ko'rinish taqiqlanadi (ekran qora bo'lib chiqadi)
+        getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE);
         web = new WebView(this);
         web.setBackgroundColor(0xFF04081A);
         WebSettings s = web.getSettings();
