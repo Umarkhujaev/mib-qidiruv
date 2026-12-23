@@ -9,7 +9,7 @@
 |---|---|---|
 | Veb-sayt | https://mibqidiruv.markazcrm.uz | <img src="docs/qr/sayt.png" width="120" alt="Sayt QR"> |
 | Ilova prototipi (brauzerda) | https://mibqidiruv.markazcrm.uz/ilova/ | <img src="docs/qr/ilova.png" width="120" alt="Ilova QR"> |
-| Android ilova (APK 2.6.0, 45 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.6.0.apk<br>yoki [dist/MIB_Qidiruv_2.6.0.apk](dist/MIB_Qidiruv_2.6.0.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
+| Android ilova (APK 2.7.0, 45 MB) | https://mibqidiruv.markazcrm.uz/MIB_Qidiruv_2.7.0.apk<br>yoki [dist/MIB_Qidiruv_2.7.0.apk](dist/MIB_Qidiruv_2.7.0.apk) | <img src="docs/qr/apk.png" width="120" alt="APK QR"> |
 | Ochiq kod | https://github.com/Umarkhujaev/mib-qidiruv | <img src="docs/qr/github.png" width="120" alt="GitHub QR"> |
 
 <p>
@@ -19,6 +19,14 @@
 <img src="sayt/shots/rollar.jpg" width="200" alt="Rollar ekrani">
 </p>
 
+
+## 2.7.0 versiyada nima yangi (23.12.2026) — mentor izohlari bo'yicha
+
+- **Ilova Boshqaruv ekranida ochiladi** (statistika, «Bazani yangilash» — Excel/Word yuklash, server holati). 2.6.0 dagi alohida bosh sahifa va menyu olib tashlandi, ko'rinish 2.2.0 dagidek.
+- **Pastki menyu ilova rangida:** Boshqaruv, Jurnal, Kamera, Qo'llanma, Profil.
+- **Darhol javob.** Galereya rasmi: avval tez o'tish (640 px), raqam ishonchli topilsa darhol «Topildi / Topilmadi»; topilmasa aniqroq o'tish (1280 px). Bitta mashinali rasm kompyuterda 0,24–0,43 s (oldin 0,6–1 s). Rasmda bir nechta raqam bo'lib, bittasi ro'yxatda bo'lsa — darhol o'sha natija. Jonli kamera: kadr 0,2–0,3 s, ishonchli o'qilgan raqam birinchi kadrdayoq solishtiriladi. O'qish moduli ilova ochilishi bilan tayyorlanadi. Android'da sahifa izolyatsiyasi qo'shildi — WebView ruxsat bersa, o'qish bir nechta yadroda.
+- **Excel birinchi bosishda yuklanadi.** Telegram/Drive'dan tanlangan fayl ilovaga berilishidan oldin to'liq o'qib olinadi; o'qishda xato bo'lsa, ilova 3 marta qayta urinadi.
+- Administrator: G'aniyev Axrorjon Komilboy o'g'li.
 
 ## 2.6.0 versiyada nima yangi (22.12.2026) — neyron tarmoq bilan o'qish, yangi menyu
 

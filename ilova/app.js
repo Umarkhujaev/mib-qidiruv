@@ -75,7 +75,7 @@ const ROLES0 = [
 ];
 const DEMO_PW = { admin: 'Admin2026', nazorat: 'Nazorat2026', ijrochi: 'Ijro2026', tekshiruv: 'Tekshir2026' };
 const USERS0 = [
-  { id: 1, login: 'admin', name: 'Aliyev Sherzod Baxtiyorovich', title: 'Tizim administratori', dept: 'Viloyat boshqarmasi', role: 'admin', until: '2027-12-31', status: 'active', must: false, last: null, fails: 0, c: 0 },
+  { id: 1, login: 'admin', name: 'G‘aniyev Axrorjon Komilboy o‘g‘li', title: 'Tizim administratori', dept: 'Viloyat boshqarmasi', role: 'admin', until: '2027-12-31', status: 'active', must: false, last: null, fails: 0, c: 0 },
   { id: 2, login: 'nazorat', name: 'Karimova Nodira Akmalovna', title: 'Bo‘lim boshlig‘i', dept: 'Namangan sh. bo‘limi', role: 'chief', until: '2027-12-31', status: 'active', must: false, last: null, fails: 0, c: 1 },
   { id: 3, login: 'ijrochi', name: 'To‘xtasinov Jasur Ilhomovich', title: 'Davlat ijrochisi', dept: 'Namangan sh. bo‘limi', role: 'officer', until: '2027-06-30', status: 'active', must: false, last: null, fails: 0, c: 2 },
   { id: 4, login: 'tekshiruv', name: 'Rahimov Bekzod Olimovich', title: 'Stajyor', dept: 'Pop t. bo‘limi', role: 'viewer', until: '2027-03-31', status: 'active', must: false, last: null, fails: 0, c: 3 }
@@ -109,7 +109,7 @@ function saveAuth() { clearTimeout(saveT); saveT = setTimeout(() => store.set('a
 function saveWork() { store.set('work', { log: S.log, acts: S.acts }); }
 async function loadAuth() {
   const a = store.get('auth', null);
-  if (a && Array.isArray(a.users) && a.users.length && a.pw) { S.users = a.users; S.roles = a.roles || S.roles; S.nextId = a.nextId || S.nextId; S.cfg = Object.assign(S.cfg, a.cfg || {}); PW = a.pw; }
+  if (a && Array.isArray(a.users) && a.users.length && a.pw) { S.users = a.users; S.roles = a.roles || S.roles; S.nextId = a.nextId || S.nextId; S.cfg = Object.assign(S.cfg, a.cfg || {}); PW = a.pw; S.users.forEach(u => { if (u.login === 'admin' && u.name === 'Aliyev Sherzod Baxtiyorovich') u.name = USERS0[0].name; }); }
   else { PW = {}; for (const [lg, p] of Object.entries(DEMO_PW)) { const s = newSalt(); PW[lg] = { s, h: await pwHash(p, s) }; } saveAuth(); }
   const w = store.get('work', null); if (w) { if (Array.isArray(w.log)) S.log = w.log; if (Array.isArray(w.acts)) S.acts = w.acts; }
 }
@@ -171,8 +171,7 @@ function cellTxt(col, v) {
 const mark = (s = 22) => `<span class="mark">${S.cfg.logo ? `<img src="${S.cfg.logo}" alt="${esc(tr('orgLogo'))}">` : `<img class="appic" src="img/icon.png" alt="">`}</span>`;
 const backHd = title => `<button class="ib" data-a="back" aria-label="${esc(tr('back'))}">${ic('back')}</button><div class="ttl"><b>${esc(title)}</b></div>`;
 const tabHd = (title, sub) => `<div class="ttl"><b style="font-size:21px">${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
-const TABS = [['home', 'homef', 'tHome'], ['profile', 'userf', 'tProfile'], ['scan', 'qr', 'tScan', 'mid'], ['journal', 'pief', 'tStats'], ['menu', 'gridf', 'tMenu']];
-const navCur = t => S.view === t || (t === 'menu' && ['guide', 'admin'].includes(S.view));
+const TABS = [['admin', 'admin', 'tAdmin'], ['journal', 'list', 'tJournal'], ['scan', 'cam', 'tCam'], ['guide', 'book', 'tGuide'], ['profile', 'user', 'tProfile']];
 
 const V = {
   lang: { hd: () => '', body: () => `<div class="auth st"><div class="top">${mark(44)}<h1>MIB Qidiruv</h1><p>${esc(tr('tagline'))}</p></div>
@@ -258,26 +257,6 @@ ${n.length ? `<div class="card sug"><h3>${esc(tr('didYouMean'))}</h3><p>${esc(tr
     return h;
   } },
 
-  home: { tab: 1, hd: () => '', body: () => {
-    const u = me(), td = dmy(new Date()), mine = can('journal_all') ? S.log : S.log.filter(l => l.u === S.me), today = mine.filter(l => l.d === td), h = new Date().getHours();
-    const greet = tr(h < 5 ? 'gNight' : h < 12 ? 'gMorning' : h < 18 ? 'gDay' : 'gEvening');
-    const last = mine.slice(0, 4).map((l, i) => `<button class="jrow" data-a="entry" data-id="${l.id || ''}" style="animation-delay:${i * .04}s"><time>${l.t}</time><div class="tx">${plate(l.k, 's')}<small>${esc(l.d)} · ${esc(tr('via_' + l.via))}</small></div>${l.f ? `<span class="chip r"><i></i>${esc(tr('fFound'))}</span>` : `<span class="chip g"><i></i>${esc(tr('fNot'))}</span>`}</button>`).join('');
-    return `<div class="st home"><div class="card hello"><span class="av">${esc(initials(u.name))}</span><div style="flex:1;min-width:0"><small>${esc(greet)}</small><b>${esc(u.name.split(' ').slice(0, 2).join(' '))}</b><span>${esc(roleName(u.role))}</span></div>${mark(22)}</div>
-<button class="bigscan" data-a="tab" data-t="scan"><span class="q">${ic('qr', 30)}</span><span><b>${esc(tr('homeScan'))}</b><small>${esc(tr('homeScanSub'))}</small></span></button>
-<div class="quick"><button data-a="gallery">${ic('img', 22)}${esc(tr('gallery'))}</button><button data-a="manual">${ic('edit', 22)}${esc(tr('manualShort'))}</button></div>
-<div class="stats" style="margin-top:12px"><div class="stat"><b data-count="${S.base.rows.length}">0</b><small>${esc(tr('stRecords'))}</small></div><div class="stat"><b data-count="${today.length}">0</b><small>${esc(tr('stToday'))}</small></div><div class="stat r"><b data-count="${today.filter(l => l.f).length}">0</b><small>${esc(tr('stFound'))}</small></div><div class="stat"><b>${esc(isoTxt(S.base.until).slice(0, 5))}</b><small>${esc(tr('homeUntil'))}</small></div></div>
-${netCard()}
-<p class="sec">${esc(tr('homeLast'))}</p>${last ? `<div class="jl">${last}</div>` : `<p class="sp" style="opacity:.7">${esc(tr('homeEmpty'))}</p>`}</div>`;
-  } },
-  menu: { tab: 1, hd: () => tabHd(tr('tMenu'), 'MIB Qidiruv · 2.6.0'), body: () => {
-    const it = [['tab', 'scan', 'qr', 'tScan'], ['tab', 'journal', 'pief', 'tStats'], ['tab', 'guide', 'book', 'tGuide']];
-    if (['base', 'users', 'roles', 'settings'].some(can)) it.push(['tab', 'admin', 'admin', 'tAdmin']);
-    if (can('base')) it.push(['go', 'base', 'db', 'base']);
-    if (can('users')) it.push(['go', 'users', 'users', 'users']);
-    if (can('roles')) it.push(['go', 'roles', 'roles', 'roles']);
-    it.push(['tab', 'profile', 'userf', 'tProfile'], ['wn', '', 'gift', 'newTitle']);
-    return `<div class="st"><div class="mgrid">${it.map(([a, v, i, l]) => `<button data-a="${a === 'wn' ? 'whatsnew' : a}" ${a === 'tab' ? `data-t="${v}"` : a === 'go' ? `data-v="${v}"` : ''}><span class="mi">${ic(i, 24)}</span>${esc(tr(l))}</button>`).join('')}<button class="dng" data-a="logout"><span class="mi">${ic('logout', 24)}</span>${esc(tr('logout'))}</button></div>${netCard()}</div>`;
-  } },
   guide: { tab: 1, hd: () => tabHd(tr('guideTitle'), tr('guideSub')), body: () => `<div class="gl st">${GUIDE.filter(g => !['xodimlar', 'baza'].includes(g.id) || can(g.id === 'baza' ? 'base' : 'users')).map(g => `<button class="row" data-a="gt" data-i="${GUIDE.indexOf(g)}"><span class="ic">${ic(g.ic)}</span><span class="tx"><b>${esc(L2(g.t))}</b><small>${esc(L2(g.s))}${g.v ? ' · ▶︎ video' : ''}</small></span><span class="go">${ic('go', 18)}</span></button>`).join('')}</div>` },
   gtopic: { hd: () => backHd(tr('guideTitle')), body: () => {
     const g = GUIDE[S.gt];
@@ -303,7 +282,7 @@ ${g.rules ? `<ul class="rules">${g.rules.map(r => `<li>${ic('check', 18)}<span>$
 <div class="stat r"><b data-count="${today.filter(l => l.f).length}">0</b><small>${esc(tr('stFound'))}</small>${spark('M0 26 L20 24 L40 18 L55 22 L70 12 L85 14 L100 6')}</div></div>
 ${can('base') ? `<button class="drop" data-a="pickfile"><span class="di">${ic('upload', 26)}</span><span class="tx"><b>${esc(tr('dropTitle'))}</b><small>${esc(tr('dropSub'))}</small><span class="ft"><i class="x">XLSX</i><i class="x">CSV</i><i class="w">DOCX</i></span></span></button>` : ''}
 ${netCard()}
-<p class="sec">${esc(tr('adminTitle'))}</p><div class="rows">${rows.map(([v, i, t, s]) => `<button class="row" data-a="go" data-v="${v}"><span class="ic">${ic(i)}</span><span class="tx"><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="go">${ic('go', 18)}</span></button>`).join('')}</div>
+${rows.length ? `<p class="sec">${esc(tr('adminTitle'))}</p>` : ''}<div class="rows">${rows.map(([v, i, t, s]) => `<button class="row" data-a="go" data-v="${v}"><span class="ic">${ic(i)}</span><span class="tx"><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="go">${ic('go', 18)}</span></button>`).join('')}</div>
 ${set.length ? `<p class="sec">${esc(tr('security'))}</p><div class="rows">${set.map(([v, i, t, s]) => `<button class="row" data-a="go" data-v="${v}"><span class="ic">${ic(i)}</span><span class="tx"><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="go">${ic('go', 18)}</span></button>`).join('')}
 <button class="row dng" data-a="wipeask"><span class="ic">${ic('trash')}</span><span class="tx"><b>${esc(tr('danger'))}</b><small>${esc(tr('dangerSub'))}</small></span></button></div>` : ''}</div>`;
   } },
@@ -392,7 +371,7 @@ ${A.reg.length ? `<p class="sec">${esc(tr('anReg'))}</p><div class="card regs">$
 <div class="perm"><div class="tx"><b>${esc(tr('vibration'))}</b><small>${esc(tr('vibrationSub'))}</small></div><button class="sw" role="switch" aria-checked="${S.vib}" data-a="pref" data-k="vib" aria-label="${esc(tr('vibration'))}"></button></div></div>
 <div class="rows" style="margin-top:14px">
 <button class="row" data-a="changepw"><span class="ic">${ic('key')}</span><span class="tx"><b>${esc(tr('changePw'))}</b></span><span class="go">${ic('go', 18)}</span></button>
-<button class="row" data-a="whatsnew"><span class="ic">${ic('gift')}</span><span class="tx"><b>${esc(tr('newTitle'))}</b><small>2.6.0</small></span><span class="go">${ic('go', 18)}</span></button>
+<button class="row" data-a="whatsnew"><span class="ic">${ic('gift')}</span><span class="tx"><b>${esc(tr('newTitle'))}</b><small>2.7.0</small></span><span class="go">${ic('go', 18)}</span></button>
 <button class="row" data-a="about"><span class="ic">${ic('info')}</span><span class="tx"><b>${esc(tr('about'))}</b><small>${esc(tr('aboutSub'))}</small></span><span class="go">${ic('go', 18)}</span></button>
 <button class="row" data-a="lock"><span class="ic">${ic('lock')}</span><span class="tx"><b>${esc(tr('lock'))}</b></span></button>
 <button class="row dng" data-a="logout"><span class="ic">${ic('logout')}</span><span class="tx"><b>${esc(tr('logout'))}</b></span></button></div></div>`;
@@ -430,7 +409,7 @@ function render() {
   view.style.paddingBottom = S.view === 'scan' ? '0' : '';
   nav.hidden = !v.tab;
   app.dataset.v = S.view; app.dataset.season = season(); FX.set(season(), ['login', 'lang', 'newpw', 'splash'].includes(S.view) || (S.view === 'scan' && baseOk() && S.cam === 'sample')); FX.clip(S.view === 'scan' ? $('#cam') : null);
-  if (v.tab) { nav.className = 'tabs v2'; nav.innerHTML = TABS.map(([t, i, l, m]) => `<button data-a="tab" data-t="${t}" class="${m || ''}" aria-label="${esc(tr(l))}" title="${esc(tr(l))}" ${navCur(t) ? 'aria-current="page"' : ''}>${m ? `<span>${ic(i, 36)}</span>` : ic(i, 31)}</button>`).join(''); }
+  if (v.tab) { nav.className = 'tabs'; nav.innerHTML = '<span class="ind"></span>' + TABS.map(([t, i, l]) => `<button data-a="tab" data-t="${t}" ${S.view === t ? 'aria-current="page"' : ''}>${ic(i, 23)}${esc(tr(l))}</button>`).join(''); moveInd(); }
   after();
   snap();
 }
@@ -578,12 +557,12 @@ function showRead(k) { const det = $('#det'), tg = det?.querySelector('.tag span
 function accept(k, via) {
   const cam = $('#cam'); if (!cam || cam.classList.contains('busy')) return; CAM.last = '';
   showRead(k); cam.classList.add('busy', 'found-plate'); SFX.shutter(); buzz(20);
-  setTimeout(() => { if (S.view === 'scan' && cam.isConnected) check(k, via); }, 650);
+  setTimeout(() => { if (S.view === 'scan' && cam.isConnected) check(k, via); }, 320);
 }
 async function liveLoop(id) {   // navbatdagi o'qish faqat oldingisi tugagach boshlanadi — telefon qotmaydi
   while (CAM.loop === id && S.view === 'scan' && S.cam === 'live') {
     const t0 = performance.now(); await autoRead(false);
-    const spent = performance.now() - t0; await new Promise(r => setTimeout(r, Math.max(120, Math.min(600, spent * .6))));
+    const spent = performance.now() - t0; await new Promise(r => setTimeout(r, Math.max(40, Math.min(250, spent * .25))));
   }
 }
 let tick = 0;
@@ -599,7 +578,7 @@ async function autoRead() {   // jonli kadr: neyron detektor butun kadrdan yozuv
   let r = null; try { r = await OCR.readFrame(v, inBase); } catch { return null; }
   if (!r || S.view !== 'scan' || S.cam !== 'live') return r;
   const b = r.best;
-  if (b && b.s >= 25) { placeDet(v, [b.box.x, b.box.y, b.box.w, b.box.h]); showRead(b.k); if (b.s >= 120 || b.k === CAM.last) accept(b.k, 'camera'); else CAM.last = b.k; }
+  if (b && b.s >= 25) { placeDet(v, [b.box.x, b.box.y, b.box.w, b.box.h]); showRead(b.k); if (b.s >= 120 || b.s >= 40 || b.k === CAM.last) accept(b.k, 'camera'); else CAM.last = b.k; }
   else { CAM.last = ''; $('#det')?.classList.remove('on'); }
   return r;
 }
@@ -622,7 +601,8 @@ async function readPhoto() {
   if (!list.length) { SFX.err(); openSheet(`<h3>${esc(tr('ocrNoneT'))}</h3><p class="sp">${esc(tr('ocrNoneSub'))}</p><div class="rows"><button class="row" data-a="gallery"><span class="ic">${ic('img')}</span><span class="tx"><b>${esc(tr('otherPhoto'))}</b></span><span class="go">${ic('go', 18)}</span></button><button class="row" data-a="manual"><span class="ic">${ic('edit')}</span><span class="tx"><b>${esc(tr('manualShort'))}</b></span><span class="go">${ic('go', 18)}</span></button><button class="row" data-a="livecam"><span class="ic">${ic('cam')}</span><span class="tx"><b>${esc(tr('backToCam'))}</b></span><span class="go">${ic('go', 18)}</span></button></div>`); return; }
   drawBoxes(img, list);
   const via = S.photoVia || 'gallery';
-  if (list.length === 1) { accept(list[0].k, via); return; }
+  const hitL = list.filter(x => inBase(x.k));
+  if (list.length === 1 || hitL.length === 1) { accept((hitL[0] || list[0]).k, via); return; }   // darhol Topildi / Topilmadi
   SFX.ok(); photoSheet(list, ((performance.now() - t0) / 1000).toFixed(1));
 }
 function drawBoxes(img, list) {   // rasm ustida topilgan raqamlar ramkasi
@@ -720,8 +700,8 @@ function svApply(r) {
   const ch = new Set(); SV.applying = true;
   try {
     if (r.auth) {
-      const d = r.auth.doc; S.users = d.users; S.roles = d.roles; S.nextId = Math.max(d.nextId || 0, ...d.users.map(u => u.id + 1)); S.cfg = Object.assign(S.cfg, d.cfg || {});
-      SV.authFp = authFp(); store.set('auth', { v: 1, users: S.users, roles: S.roles, nextId: S.nextId, cfg: S.cfg, pw: PW }); ch.add('auth');
+      const d = r.auth.doc; d.users.forEach(u => { if (u.login === 'admin' && u.name === 'Aliyev Sherzod Baxtiyorovich') { u.name = USERS0[0].name; SV.fixName = 1; } }); S.users = d.users; S.roles = d.roles; S.nextId = Math.max(d.nextId || 0, ...d.users.map(u => u.id + 1)); S.cfg = Object.assign(S.cfg, d.cfg || {});
+      SV.authFp = SV.fixName ? '' + Math.random() : authFp(); SV.fixName = 0; store.set('auth', { v: 1, users: S.users, roles: S.roles, nextId: S.nextId, cfg: S.cfg, pw: PW }); ch.add('auth');
       const u = S.users.find(x => x.login === SV.login);
       if (!u || u.status === 'blocked') { svKick(u ? 'blocked' : 'gone'); return; }
       if (S.me && S.me !== u.id) S.me = u.id;
@@ -808,7 +788,7 @@ function loginAs(u) {
   u.fails = 0; S.me = u.id; S.form = {}; const d = new Date(); u.last = `${dmy(d)} ${hm(d)}`; saveAuth();
   S.lastLogin = u.login; savePrefs(); S.stack = [];
   if (u.must) { dir = 'fwd'; S.view = 'newpw'; render(); return; }
-  SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); setTimeout(() => { try { OCR.init(); } catch { } }, 200); if (!store.get('seen260', false)) setTimeout(whatsNew, 1400);
+  SFX.login(); dir = 'fade'; S.view = 'admin'; render(); toast(tr('welcome', u.name.split(' ')[1] || u.name)); try { OCR.init(); } catch { } if (!store.get('seen270', false)) setTimeout(whatsNew, 1400);
   resetIdle(); svSoon();
 }
 const pwOk = p => p.length >= 8 && /\d/.test(p) && /[A-Za-zА-Яа-я]/.test(p);
@@ -877,8 +857,10 @@ function importFile(f) {
   openSheet(`<h3>${esc(tr('importTitle'))}</h3><div class="ifile">${ic(/\.docx?$/i.test(f.name) ? 'doc' : 'xls', 22)}<div><b>${esc(f.name)}</b><small>${(f.size / 1024).toFixed(1).replace('.', ',')} KB</small></div></div><ul class="isteps">${steps.map(k => `<li>${esc(tr(k))}</li>`).join('')}</ul><div class="progress"><i></i></div>`);
   const li = [...sheet.querySelectorAll('.isteps li')], on = i => li.forEach((x, j) => { x.className = j < i ? 'dn' : j === i ? 'cur' : ''; });
   on(0); SFX.tap();
-  const r = new FileReader();
+  const r = new FileReader(); let tries = 0;
+  r.onerror = () => { if (++tries < 4) setTimeout(() => r.readAsArrayBuffer(f), 600 * tries); else { closeSheet(); toast(tr('badFile'), 'alert'); SFX.err(); } };
   r.onload = () => {
+    if (!r.result || !r.result.byteLength) { if (++tries < 4) return setTimeout(() => r.readAsArrayBuffer(f), 600 * tries); }
     let m, err;
     try { m = parseAny(new Uint8Array(r.result), f.name); } catch (e) { err = e.message; }
     setTimeout(() => on(1), 350); setTimeout(() => on(2), 750);
@@ -892,7 +874,7 @@ function importFile(f) {
 function persistBase() { try { if (S.base.rows.length) localStorage.setItem('mibq.base', JSON.stringify(S.base)); else localStorage.removeItem('mibq.base'); S.base.stored = true; } catch { S.base.stored = false; } markBase(); }
 async function loadSample(open) {
   const m = parseBook(Uint8Array.from(atob(BAZA_XLSX), c => c.charCodeAt(0)), 'baza.xlsx');
-  m.kind = 'xlsx'; if (open) { S.imp = m; go('picker'); } else { S.imp = m; saveImport(m.guess); S.base.by = 'Aliyev Sherzod'; persistBase(); }
+  m.kind = 'xlsx'; if (open) { S.imp = m; go('picker'); } else { S.imp = m; saveImport(m.guess); S.base.by = 'G‘aniyev Axrorjon'; persistBase(); }
 }
 
 /* ---------- Amallar ---------- */
@@ -1028,9 +1010,9 @@ function livePlate() {
   if (r.length === 2) { if (REG[r]) rl.innerHTML = `${ic('pin2', 13)}${esc(L2(REG[r]))} · ${esc(tr(legal ? 'typeOrg' : 'typeInd'))}`; else { rl.className = 'regline bad'; rl.textContent = tr('regionBad', r); } }
 }
 function whatsNew() {
-  store.set('seen260', true);
-  const it = [['qr', 'w1'], ['img', 'w2'], ['gridf', 'w3'], ['cloud', 'w4'], ['pief', 'w5']];
-  openSheet(`<div class="wn"><span class="wnv">2.6.0</span><h3>${esc(tr('newTitle'))}</h3><ul>${it.map(([i, k], j) => `<li style="animation-delay:${.08 + j * .07}s"><span class="ic">${ic(i, 20)}</span><div><b>${esc(tr(k))}</b><small>${esc(tr(k + 'd'))}</small></div></li>`).join('')}</ul><button class="btn" data-a="close">${esc(tr('gotIt'))}</button></div>`);
+  store.set('seen270', true);
+  const it = [['cam', 'w1'], ['admin', 'w2'], ['book', 'w3'], ['cloud', 'w4'], ['list', 'w5']];
+  openSheet(`<div class="wn"><span class="wnv">2.7.0</span><h3>${esc(tr('newTitle'))}</h3><ul>${it.map(([i, k], j) => `<li style="animation-delay:${.08 + j * .07}s"><span class="ic">${ic(i, 20)}</span><div><b>${esc(tr(k))}</b><small>${esc(tr(k + 'd'))}</small></div></li>`).join('')}</ul><button class="btn" data-a="close">${esc(tr('gotIt'))}</button></div>`);
 }
 function actSheet(a, fresh) {
   const u = user(a.u), r = a.rec || [];
@@ -1058,7 +1040,7 @@ const F = {
     checkPw(u.login, a).then(async same => { if (same) { F.newpw.run = 0; e.textContent = tr('pwSame'); SFX.err(); return; } if (SV.tok) { const r = await api('mypw', { password: a }); if (r.net && !r.ok) { F.newpw.run = 0; e.textContent = tr(r.e === 'weak' ? 'pwRule' : 'svFail'); SFX.err(); return; } if (!r.net) toast(tr('svLater'), 'alert'); } F.newpw.run = 0; F.newpw2(u, a); });
   },
   newpw2(u, a) {
-    setPw(u.login, a); u.must = false; saveAuth(); SFX.login(); dir = 'fade'; S.view = 'scan'; render(); toast(tr('pwSaved')); resetIdle();
+    setPw(u.login, a); u.must = false; saveAuth(); SFX.login(); dir = 'fade'; S.view = 'admin'; render(); toast(tr('pwSaved')); resetIdle();
   },
   changepw() {
     const e = $('#cperr'), u = me(); e.style.color = '#ffb3bb';
@@ -1119,7 +1101,7 @@ app.addEventListener('input', e => {
 });
 app.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.a2 === 'setrole') { const u = user(S.uid); if (u.role === 'admin' && t.value !== 'admin' && activeAdmins() <= 1) { toast(tr('lastAdmin'), 'alert'); render(); return; } u.role = t.value; SFX.ok(); toast(tr('roleChanged', roleName(t.value))); dir = 'fade'; render(); if (u.id === S.me && !can('users')) tab('scan'); }
+  if (t.dataset.a2 === 'setrole') { const u = user(S.uid); if (u.role === 'admin' && t.value !== 'admin' && activeAdmins() <= 1) { toast(tr('lastAdmin'), 'alert'); render(); return; } u.role = t.value; SFX.ok(); toast(tr('roleChanged', roleName(t.value))); dir = 'fade'; render(); if (u.id === S.me && !can('users')) tab('admin'); }
   if (t.id === 'pcsel') { S.imp.pc = +t.value; SFX.tap(); dir = 'fade'; render(); }
   if (t.name === 'nr') S.form.nr = t.value;
   if (t.id === 'vd' && t.value) { S.base.until = t.value; closeSheet(); render(); toast(tr('validSet', isoTxt(S.base.until))); }
@@ -1163,7 +1145,7 @@ async function start(d) {
   if (S.view === 'result' && !S.res) S.view = 'scan';
   if (['picker', 'newpw'].includes(S.view)) S.view = S.me ? 'scan' : 'login';
   if (S.view === 'splash') S.view = S.lang ? 'login' : 'lang';
-  render(); resetIdle();
+  render(); resetIdle(); setTimeout(() => { try { OCR.init(); } catch { } }, 1500);   // o'qish moduli ilova ochilishi bilan tayyorlanadi
   setInterval(() => svSync(), 4000); addEventListener('online', () => svSync(true)); document.addEventListener('visibilitychange', () => { if (!document.hidden) svSync(true); });
   setInterval(() => { const c = $('#netcard'); if (c) c.outerHTML = netCard(); }, 15000);
   const sp = $('#splash');

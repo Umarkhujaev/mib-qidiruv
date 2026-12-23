@@ -68,7 +68,7 @@ function seed(PDO $db): void {
       ['id' => 'viewer', 'perms' => ['search']],
     ],
     'users' => [
-      ['id' => 1, 'login' => 'admin', 'name' => 'Aliyev Sherzod Baxtiyorovich', 'title' => 'Tizim administratori', 'dept' => 'Viloyat boshqarmasi', 'role' => 'admin', 'until' => '2027-12-31', 'status' => 'active', 'must' => false, 'last' => null, 'fails' => 0, 'c' => 0],
+      ['id' => 1, 'login' => 'admin', 'name' => 'G‘aniyev Axrorjon Komilboy o‘g‘li', 'title' => 'Tizim administratori', 'dept' => 'Viloyat boshqarmasi', 'role' => 'admin', 'until' => '2027-12-31', 'status' => 'active', 'must' => false, 'last' => null, 'fails' => 0, 'c' => 0],
       ['id' => 2, 'login' => 'nazorat', 'name' => 'Karimova Nodira Akmalovna', 'title' => "Bo‘lim boshlig‘i", 'dept' => "Namangan sh. bo‘limi", 'role' => 'chief', 'until' => '2027-12-31', 'status' => 'active', 'must' => false, 'last' => null, 'fails' => 0, 'c' => 1],
       ['id' => 3, 'login' => 'ijrochi', 'name' => "To‘xtasinov Jasur Ilhomovich", 'title' => 'Davlat ijrochisi', 'dept' => "Namangan sh. bo‘limi", 'role' => 'officer', 'until' => '2027-06-30', 'status' => 'active', 'must' => false, 'last' => null, 'fails' => 0, 'c' => 2],
       ['id' => 4, 'login' => 'tekshiruv', 'name' => 'Rahimov Bekzod Olimovich', 'title' => 'Stajyor', 'dept' => "Pop t. bo‘limi", 'role' => 'viewer', 'until' => '2027-03-31', 'status' => 'active', 'must' => false, 'last' => null, 'fails' => 0, 'c' => 3],

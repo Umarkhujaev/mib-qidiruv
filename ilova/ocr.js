@@ -8,7 +8,7 @@ const OCR = (() => {
   const TO_D = { O: '0', Q: '0', D: '0', U: '0', C: '0', I: '1', L: '1', T: '1', J: '1', Z: '2', A: '4', S: '5', G: '6', B: '8', E: '8' };
   const TO_L = { '0': 'O', '1': 'I', '2': 'Z', '4': 'A', '5': 'S', '6': 'G', '7': 'T', '8': 'B' };
   const PAT = ['DDLDDDLL', 'DDDDDLLL'];
-  let det = null, rec = null, keys = null, ready = null, busy = false;
+  let det = null, rec = null, keys = null, ready = null, busy = false, FRAME = 560;
   const base = () => new URL('ocr/', location.href).href;
   const sizeOf = s => [s.naturalWidth || s.videoWidth || s.width, s.naturalHeight || s.videoHeight || s.height];
 
@@ -16,13 +16,13 @@ const OCR = (() => {
     if (ready) return ready;
     ready = (async () => {
       if (!window.ort) throw new Error('ocr-missing');
-      ort.env.wasm.wasmPaths = base(); ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false; ort.env.logLevel = 'error';
+      ort.env.wasm.wasmPaths = base(); ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1;   // Android ilovada bir nechta yadro ort.env.wasm.proxy = false; ort.env.logLevel = 'error';
       const o = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
       det = await ort.InferenceSession.create(base() + 'det.onnx', o);
       rec = await ort.InferenceSession.create(base() + 'rec.onnx', o);
       const t = await (await fetch(base() + 'keys.txt')).text();
       keys = [''].concat(t.split('\n').map(x => x.replace(/\r$/, ''))); if (keys[keys.length - 1] === '') keys.pop(); keys.push(' ');
-      const c = document.createElement('canvas'); c.width = 64; c.height = 32; await detect(c, 64);   // qizdirish
+      const c = document.createElement('canvas'); c.width = 96; c.height = 32; await detect(c, 96); await read(c, { x0: 0, y0: 0, x1: 96, y1: 32 });   // qizdirish: birinchi o'qish kutilmasin
       return true;
     })();
     ready.catch(() => { ready = null; });
@@ -154,10 +154,16 @@ const OCR = (() => {
     return lock(async () => {
       const [W0, H0] = sizeOf(img), raw = [];
       onStep?.(.1);
-      let boxes = await detect(img, 1280); onStep?.(.45);
-      let r = await platesFrom(img, boxes, inBase); raw.push(...r.raw); onStep?.(.8);
+      // 1-o'tish: tez (960 px, bitta o'qish). Ishonchli raqam topilsa — darhol javob.
+      let boxes = await detect(img, 640); onStep?.(.35);
+      let r = await platesFrom(img, boxes, inBase, { fast: true, max: 16 }); raw.push(...r.raw); onStep?.(.6);
+      const sure = x => x.s >= 40 || (inBase && inBase(x.k));
+      if (!r.list.length || !r.list.every(sure)) {   // 2-o'tish: aniqroq (1280 px, ikki xil kesish)
+        boxes = await detect(img, 1280); const r2 = await platesFrom(img, boxes, inBase); raw.push(...r2.raw); onStep?.(.85);
+        if (r2.list.length >= r.list.length) r = r2;
+      }
       if (!r.list.length && Math.max(W0, H0) > 1400) {   // kichik raqamlar uchun kattaroq o'lchamda yana bir marta
-        boxes = await detect(img, 1920); const r2 = await platesFrom(img, boxes, inBase); raw.push(...r2.raw); r = r2;
+        boxes = await detect(img, 1920); const r3 = await platesFrom(img, boxes, inBase); raw.push(...r3.raw); r = r3;
       }
       onStep?.(1);
       return { best: r.list[0] || null, all: r.list, raw: raw.join(' | ') };
@@ -167,8 +173,8 @@ const OCR = (() => {
   /* Jonli kamera kadri: tez, bitta o'tish */
   function readFrame(src, inBase) {
     return lock(async () => {
-      const boxes = await detect(src, 640);
-      const r = await platesFrom(src, boxes, inBase, { fast: true, max: 8 });
+      const boxes = await detect(src, FRAME);
+      const r = await platesFrom(src, boxes, inBase, { fast: true, max: 6 });
       return { best: r.list[0] || null, all: r.list, raw: r.raw.join(' | ') };
     }, false);
   }

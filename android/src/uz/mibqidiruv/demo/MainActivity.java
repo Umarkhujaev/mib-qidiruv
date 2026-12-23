@@ -56,6 +56,10 @@ public class MainActivity extends Activity {
             Map<String, String> h = new HashMap<>();
             h.put("Cache-Control", "no-cache");
             h.put("Access-Control-Allow-Origin", "https://" + HOST);
+            // bir nechta yadroda o'qish (SharedArrayBuffer) uchun sahifa izolyatsiyasi
+            h.put("Cross-Origin-Opener-Policy", "same-origin");
+            h.put("Cross-Origin-Embedder-Policy", "require-corp");
+            h.put("Cross-Origin-Resource-Policy", "same-origin");
             return new WebResourceResponse(mime, mime.startsWith("text/") || mime.endsWith("javascript") ? "utf-8" : null, 200, "OK", h, in);
         } catch (IOException e) {
             return notFound();
@@ -171,8 +175,19 @@ public class MainActivity extends Activity {
                 if (data.getData() != null) r = new Uri[] { data.getData() };
                 else r = WebChromeClient.FileChooserParams.parseResult(res, data);
             }
-            pending.onReceiveValue(r);
-            pending = null;
+            final Uri[] out = r; final ValueCallback<Uri[]> cb = pending; pending = null;
+            if (out == null) { cb.onReceiveValue(null); return; }
+            // Telegram, Drive kabi manbalardagi fayl birinchi ochilishda hali yuklanayotgan bo'ladi:
+            // ilovaga berishdan oldin uni bir marta to'liq o'qib chiqamiz (fayl tayyor bo'ladi, birinchi bosishda ham yuklanadi).
+            new Thread(new Runnable() { public void run() {
+                for (Uri u : out) {
+                    java.io.InputStream in = null;
+                    try { in = getContentResolver().openInputStream(u); byte[] buf = new byte[65536]; if (in != null) while (in.read(buf) > 0) { } }
+                    catch (Exception e) { }
+                    finally { try { if (in != null) in.close(); } catch (Exception e) { } }
+                }
+                runOnUiThread(new Runnable() { public void run() { cb.onReceiveValue(out); } });
+            } }).start();
         } else super.onActivityResult(req, res, data);
     }
 
